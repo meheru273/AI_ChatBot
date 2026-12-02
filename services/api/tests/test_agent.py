@@ -136,3 +136,62 @@ async def test_non_retryable_errors_fail_on_the_first_attempt(agent_node):
         await graph.ainvoke({"messages": []})
 
     assert DeadModel.calls == 1, "must not burn retries on a permanent failure"
+
+
+# ---------------------------------------------------------------------------
+# Tool failures. A dependency outage (Mongo down, an API timing out) must reach
+# the model as a tool result it can explain, not crash the whole turn (DR-8).
+# ---------------------------------------------------------------------------
+
+
+class ScriptedLLM:
+    """Calls `tool_name` once, then answers; records what it was sent."""
+
+    def __init__(self, tool_name: str) -> None:
+        self.tool_name = tool_name
+        self.received: list = []
+
+    async def ainvoke(self, messages):
+        from langchain_core.messages import AIMessage
+
+        self.received.append(list(messages))
+        if len(self.received) == 1:
+            return AIMessage(
+                content="",
+                tool_calls=[{"name": self.tool_name, "args": {}, "id": "call-1"}],
+            )
+        return AIMessage(content="Sorry, I can't check the menu right now.")
+
+
+async def test_tool_outage_becomes_a_message_not_a_crash(monkeypatch):
+    from langchain_core.messages import ToolMessage
+    from langchain_core.tools import tool
+
+    from app.agent import graph as graph_module
+
+    @tool
+    def search_menu() -> str:
+        """Search the menu."""
+        raise ConnectionError("localhost:27017: connection refused")
+
+    llm = ScriptedLLM("search_menu")
+
+    class Bindable:
+        def bind_tools(self, tools):
+            return llm
+
+    monkeypatch.setattr(graph_module, "get_llm", lambda: Bindable())
+    monkeypatch.setattr(graph_module, "get_tools", lambda: (search_menu,))
+    graph_module.build_agent_graph.cache_clear()
+    try:
+        result = await graph_module.build_agent_graph().ainvoke({"messages": []})
+    finally:
+        graph_module.build_agent_graph.cache_clear()
+
+    assert result["messages"][-1].content.startswith("Sorry")
+
+    tool_result = next(m for m in llm.received[1] if isinstance(m, ToolMessage))
+    assert tool_result.status == "error"
+    assert "unavailable" in tool_result.content
+    # Internal details stay in the logs, never in the model's context (DR-12).
+    assert "27017" not in tool_result.content

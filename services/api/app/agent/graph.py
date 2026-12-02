@@ -20,6 +20,7 @@ from langchain_core.messages import SystemMessage
 from langgraph.graph import START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.prebuilt.tool_node import ToolInvocationError
 
 from app.agent.llm import get_llm
 from app.agent.prompts import get_system_prompt
@@ -35,6 +36,27 @@ logger = logging.getLogger(__name__)
 # it happens intermittently, so resampling almost always fixes it.
 TOOL_FORMAT_ERROR_MARKERS = ("tool_use_failed", "failed to call a function")
 TOOL_CALL_RETRIES = 2
+
+
+TOOL_UNAVAILABLE_MESSAGE = (
+    "This tool is temporarily unavailable. Tell the customer you can't check "
+    "that right now; do not guess the answer."
+)
+
+
+def handle_tool_error(exc: Exception) -> str:
+    """Turn a failing tool into a result the model can explain (DR-8).
+
+    LangGraph 1.x's default handler only converts invalid-argument errors and
+    re-raises everything else, so a database outage would crash the whole turn.
+    Invalid arguments keep their message, because the model can fix its call.
+    Anything else gets a generic message: exception text can carry hostnames
+    and internals that must not reach the model or the user (DR-12).
+    """
+    if isinstance(exc, ToolInvocationError):
+        return exc.message
+    logger.warning("Tool failed: %s: %s", type(exc).__name__, exc)
+    return TOOL_UNAVAILABLE_MESSAGE
 
 
 def is_tool_format_error(exc: Exception) -> bool:
@@ -74,7 +96,7 @@ def build_agent_graph() -> CompiledStateGraph:
 
     builder = StateGraph(AgentState)
     builder.add_node("agent", agent_node)
-    builder.add_node("tools", ToolNode(tools))
+    builder.add_node("tools", ToolNode(tools, handle_tool_errors=handle_tool_error))
 
     builder.add_edge(START, "agent")
     builder.add_conditional_edges("agent", tools_condition)

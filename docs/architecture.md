@@ -415,3 +415,26 @@ so `app/agent/studio.py` does the same startup work (Mongo, index) itself.
 
 **Constraint.** The free plan caps at 5k traces/month, so load tests and replays
 must sample traces rather than trace everything.
+
+### DR-17 — Tool failures are handled explicitly, not by the framework default
+
+**Context.** Moving to uv re-resolved dependencies to LangGraph 1.2. Its `ToolNode`
+default converts only invalid-argument errors into tool messages and **re-raises
+everything else**. With Mongo down, a menu question crashed the turn with a 500,
+breaking DR-8 ("tools that cannot work say so"). The unit tests missed it because
+their fakes never raise; it surfaced while verifying LangSmith tracing with the
+stack stopped.
+
+**Decision.** `handle_tool_error` in `agent/graph.py`. Invalid arguments keep their
+message, so the model can correct its call. Any other failure becomes a generic
+"temporarily unavailable, don't guess" message, and the real exception is logged.
+Exception text can carry hostnames and internals, which must not reach the model's
+context or the user (DR-12).
+
+**Proof.** `test_tool_outage_becomes_a_message_not_a_crash`. Verified live: with Mongo
+stopped, "How much is the bibimbap?" gets an apology and the restaurant's phone
+number instead of an error.
+
+**Lesson.** An unpinned dependency upgrade changed behaviour without failing a single
+test. Behaviour the system relies on, such as graceful degradation, needs a test that
+exercises the failure, not just the happy path.
