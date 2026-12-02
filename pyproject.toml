@@ -1,0 +1,5 @@
+# Workspace root. Holds no code of its own: each service under services/ is a
+# member, and all members share one lockfile (uv.lock) and one .venv, so shared
+# libraries resolve to the same versions everywhere.
+[tool.uv.workspace]
+members = ["services/*"]

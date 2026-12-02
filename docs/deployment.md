@@ -87,10 +87,10 @@ rewrite is incompatible and should be re-cloned rather than pulled.
 
 | Setting | Value |
 |---|---|
-| Root Directory | `server` |
+| Root Directory | `services/api` |
 | Runtime | Python 3 |
-| Build Command | `pip install -r requirements.txt && python -m scripts.build_index` |
-| Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+| Build Command | `pip install uv && uv sync --locked --no-dev && uv run --no-sync python -m scripts.build_index` |
+| Start Command | `uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
 | Health Check Path | `/health` |
 
 Add the environment variables from `render.yaml` by hand.
@@ -114,8 +114,8 @@ Note the service URL — you need it next.
 ## 3. Frontend on Vercel
 
 1. <https://vercel.com/new> → import the `AI_ChatBot` repository
-2. **Root Directory**: `chat-ui` — this matters, the repo root is not the app
-3. Framework preset: Create React App (auto-detected via `chat-ui/vercel.json`)
+2. **Root Directory**: `apps/chat-ui` — this matters, the repo root is not the app
+3. Framework preset: Create React App (auto-detected via `apps/chat-ui/vercel.json`)
 4. Add an environment variable **before** the first deploy:
 
    | Name | Value |
@@ -191,11 +191,11 @@ curl -s https://your-app.vercel.app/static/js/main.<hash>.js \
   | grep -o 'https://[a-z0-9.-]*onrender[a-z0-9.-]*'
 ```
 
-If that prints a placeholder or `localhost`, fix `chat-ui/.env.production` (or the
+If that prints a placeholder or `localhost`, fix `apps/chat-ui/.env.production` (or the
 Vercel environment variable) and redeploy. The error banner in the app also names
 the URL it tried.
 
-> This bit me: `chat-ui/.env.production` shipped with a placeholder
+> This bit me: `apps/chat-ui/.env.production` shipped with a placeholder
 > `https://your-backend.onrender.com`, which built cleanly and failed silently at
 > runtime. It now holds the real Render URL, so a build with no dashboard
 > configuration still works.

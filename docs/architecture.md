@@ -324,3 +324,94 @@ they genuinely assert well-formed framing.
    tens of chunks the blocking window is negligible; at scale it needs a thread.
 5. **Retrieval quality is untested against a labelled set.** There is no
    precision/recall measurement, so "is retrieval good" is currently a judgement call.
+
+---
+
+## 7. v3 decision records
+
+v3 turns the assistant into a multi-tenant operations platform; see
+[roadmap.md](roadmap.md). Records continue the numbering above.
+
+### DR-13 — Monorepo organised by role, as one uv workspace
+
+**Context.** The repo was two folders, `server/` and `chat-ui/`. The roadmap adds
+stream workers, Airflow DAGs, MCP servers, infrastructure config and experiments.
+
+**Decision.** Top-level folders by kind: `apps/` (user-facing), `services/` (backends
+and workers), `platform/` (infrastructure), plus `docs/` and later `libs/` and
+`experiments/`. Python services are members of one uv workspace: one lockfile, one
+`.venv`. `requirements.txt` is replaced by `pyproject.toml` + `uv.lock`.
+
+**Consequences.** Shared code gets an obvious home (`libs/`, when a second service
+needs it), and every service resolves the same dependency versions. Deploy configs
+had to follow: Render's root directory is now `services/api` (build via uv), and
+Vercel's root directory must be changed to `apps/chat-ui` in its dashboard.
+`libs/` and `experiments/` are created when they first hold something, not before.
+
+### DR-14 — Tenancy: shared tables with row-level security (pool model)
+
+**Context.** The platform hosts several restaurant groups. The three standard
+models are pool (shared tables + `tenant_id`), bridge (schema per tenant) and silo
+(database per tenant).
+
+**Decision.** Pool, enforced by Postgres row-level security. Every tenant-owned table
+carries `tenant_id`. The application sets `app.tenant_id` per transaction with
+`set_config(..., true)`, and policies filter every query by it.
+
+**Design details that matter:**
+- **Fails closed.** An unset tenant makes `current_setting('app.tenant_id', true)`
+  NULL, which matches no rows. Forgetting the tenant returns nothing, never everything.
+- **The app connects as `app_user`**: not a superuser, not the table owner, no
+  `BYPASSRLS`. Superusers and owners bypass RLS; a test asserts the app role can't.
+- **`FORCE ROW LEVEL SECURITY`**, so the guarantee survives an ownership change.
+- **USING-only policies apply to writes too**: a tenant cannot insert or update rows
+  into another tenant (tested).
+- **Default privileges** grant `app_user` access to tables created by later
+  migrations, so a new table can't be forgotten in the grants. Its RLS policy can
+  be, so each new tenant table gets an isolation test.
+- Tenant ids are readable slugs (`banchan`, `seoulbird`) rather than UUIDs. They show up
+  in logs, traces and SQL sessions, and tenants are created by hand. Revisit if
+  tenants become self-service.
+
+**Proof.** `tests/integration/test_tenant_isolation.py` runs against real Postgres in
+CI. It was checked against a mutation: with RLS disabled, it fails.
+
+**A lesson from that check.** The first version of the test fixture used
+`with connection:`, which **commits** on exit. With RLS disabled, the cross-tenant
+UPDATE succeeded and was committed, corrupting the seed data. Integration-test
+fixtures now always roll back. A test that can damage the database it tests is a
+bug, even when it passes.
+
+**Alternatives.** Schema-per-tenant gives easier per-tenant backup but N-times
+migrations. Database-per-tenant gives the strongest isolation at the highest cost.
+Both are reasonable for a few large regulated customers; neither fits a platform of
+many small restaurants.
+
+### DR-15 — Local Mongo replica set as a stand-in for Atlas
+
+**Context.** The menu's system of record is the ordering app's Atlas cluster. The
+roadmap's CDC phase needs change streams, which require a replica set.
+
+**Decision.** Compose runs a single-node replica set (`rs0`), initiated by its own
+healthcheck and seeded from a port of the ordering app's seed script. `MONGO_URI`
+(local) takes precedence over `MONGODB_URI` (Atlas), so a `.env` holding both points
+development at the local copy.
+
+**Details.** The seed skips if the menu already exists. Re-seeding on every start
+would look like a burst of deletes and inserts to CDC. Host clients connect with
+`directConnection=true`, because the replica set advertises itself as `mongo:27017`,
+a name only resolvable inside Docker; Debezium will use that name from inside.
+
+### DR-16 — LangSmith for agent observability; LangGraph Studio for hand-testing
+
+**Decision.** LangSmith (free Developer plan) for traces, datasets and evaluations;
+`langgraph dev` serves the concierge graph to Studio (`services/api/langgraph.json`).
+Prometheus/Grafana will cover infrastructure metrics.
+
+**Details.** LangChain reads `LANGSMITH_*` from `os.environ`, but pydantic-settings
+reads `.env` without exporting it, so a key only in `.env` produced no traces.
+`app/tracing.py` exports the settings at startup. Studio skips FastAPI's lifespan,
+so `app/agent/studio.py` does the same startup work (Mongo, index) itself.
+
+**Constraint.** The free plan caps at 5k traces/month, so load tests and replays
+must sample traces rather than trace everything.

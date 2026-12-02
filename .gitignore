@@ -3,8 +3,8 @@
 .env.*
 !.env.example
 # CRA build-time config: no secrets, and the production build needs it.
-!chat-ui/.env.development
-!chat-ui/.env.production
+!apps/chat-ui/.env.development
+!apps/chat-ui/.env.production
 *.pem
 *-service-account.json
 
@@ -26,7 +26,10 @@ htmlcov/
 *.egg-info/
 
 # ---- Vector index artifacts (rebuilt by scripts/build_index.py) ----
-server/data/index/
+services/api/data/index/
+
+# ---- LangGraph dev server state ----
+.langgraph_api/
 
 # ---- Model caches ----
 .cache/
@@ -36,7 +39,7 @@ node_modules/
 /.pnp
 .pnp.js
 coverage/
-chat-ui/build/
+apps/chat-ui/build/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

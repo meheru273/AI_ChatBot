@@ -1,6 +1,6 @@
 # Render blueprint for the backend.
 #
-# The frontend is deployed separately on Vercel (see chat-ui/vercel.json).
+# The frontend is deployed separately on Vercel (see apps/chat-ui/vercel.json).
 # After the first deploy, set CORS_ORIGINS here to the Vercel URL, and set
 # REACT_APP_API_URL on Vercel to this service's URL.
 #
@@ -15,11 +15,11 @@ services:
     runtime: python
     plan: free
     region: frankfurt
-    rootDir: server
+    rootDir: services/api
     # The index is built at deploy time, not on first request: embedding the
     # corpus takes seconds and must not sit in the user's latency path.
-    buildCommand: pip install -r requirements.txt && python -m scripts.build_index
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    buildCommand: pip install uv && uv sync --locked --no-dev && uv run --no-sync python -m scripts.build_index
+    startCommand: uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION

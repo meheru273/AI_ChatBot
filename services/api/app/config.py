@@ -16,8 +16,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
 
-SERVER_ROOT = Path(__file__).resolve().parent.parent
-REPO_ROOT = SERVER_ROOT.parent
+SERVER_ROOT = Path(__file__).resolve().parent.parent  # services/api
+REPO_ROOT = SERVER_ROOT.parents[1]
 
 
 class Settings(BaseSettings):
@@ -77,6 +77,11 @@ class Settings(BaseSettings):
     # ---- Agent ----
     # Caps the chatbot <-> tools loop so a confused model cannot spin forever.
     max_tool_iterations: int = 8
+
+    # ---- Tracing (LangSmith) ----
+    langsmith_tracing: bool = False
+    langsmith_api_key: str | None = None
+    langsmith_project: str = "banchan-dev"
 
     # ---- Server ----
     port: int = 8000

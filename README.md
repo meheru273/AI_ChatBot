@@ -23,7 +23,7 @@ So the agent has both paths and chooses.
 ## Architecture
 
 ```
-chat-ui (React 19)
+apps/chat-ui (React 19)
    │  POST /chat/stream    Server-Sent Events
    ▼
 FastAPI  ──  LangGraph agent  ──▶  ChatGroq (openai/gpt-oss-120b)
@@ -44,7 +44,7 @@ FastAPI  ──  LangGraph agent  ──▶  ChatGroq (openai/gpt-oss-120b)
 
 The index covers two sources: every menu item rendered as a prose passage
 (name, description, category, price, dietary labels, allergens), and a hand-written
-knowledge base in `server/data/knowledge/` covering the allergen policy, a Korean
+knowledge base in `services/api/data/knowledge/` covering the allergen policy, a Korean
 food glossary, delivery terms, restaurant details, and an FAQ.
 
 Vectors are L2-normalised in a FAISS `IndexFlatIP`, making the score exact cosine
@@ -72,42 +72,64 @@ models happen to share a dimension.
 
 ## Running it
 
+Needs Docker and [uv](https://docs.astral.sh/uv/).
+
+### Platform (local databases)
+
+```bash
+docker compose --profile core up -d   # Postgres (migrated, RLS on) + Mongo (seeded)
+```
+
+Compose profiles keep the laptop footprint down: each phase adds a profile, and you
+start only the ones you need. Mongo is a local stand-in for the ordering app's Atlas
+cluster, seeded with the same menu, so development never touches live data.
+
 ### Backend
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r server/requirements.txt
+uv sync                               # one .venv for the whole workspace
+cp .env.example .env                  # then fill in the keys
 
-cp server/.env.example server/.env # then fill it in
-
-cd server
-python -m scripts.build_index      # embed the corpus
-uvicorn app.main:app --reload
+cd services/api
+uv run python -m scripts.build_index  # embed the corpus
+uv run uvicorn app.main:app --reload
 ```
 
 `python -m scripts.build_index --dry-run` reports the corpus without embedding it,
 which is the quickest way to check the database connection and chunking.
 
-For `EMBEDDING_PROVIDER=local`, also `pip install sentence-transformers`.
+For `EMBEDDING_PROVIDER=local`, also `uv pip install sentence-transformers`.
+
+### LangGraph Studio
+
+```bash
+cd services/api
+uv run langgraph dev                  # opens Studio in the browser
+```
+
+Studio shows the agent graph and lets you run it, step through nodes and inspect
+state. Traces go to LangSmith when `LANGSMITH_API_KEY` is set.
 
 ### Frontend
 
 ```bash
-cd chat-ui
+cd apps/chat-ui
 npm install
 npm start
 ```
 
-The API URL comes from `REACT_APP_API_URL` (`chat-ui/.env.development`,
-`chat-ui/.env.production`).
+The API URL comes from `REACT_APP_API_URL` (`apps/chat-ui/.env.development`,
+`apps/chat-ui/.env.production`).
 
 ### Tests
 
 ```bash
-cd server && pytest        # 142 tests
-cd chat-ui && npm test     # 17 tests
+cd services/api && uv run pytest    # 142 unit + 5 integration (tenant isolation)
+cd apps/chat-ui && npm test         # 17 tests
 ```
+
+The integration tests need the `core` profile running. Locally they skip without
+it; in CI they run against a Postgres service container and fail rather than skip.
 
 ---
 
@@ -149,20 +171,31 @@ flags, which is what makes exact allergen filtering possible.
 
 ## Layout
 
+A monorepo organised by role, set up as one uv workspace (see `docs/architecture.md`
+DR-13).
+
 ```
-server/
-  app/
-    api/routes/     chat.py (SSE), health.py
-    agent/          graph.py, prompts.py, llm.py, state.py
-    tools/          menu.py, knowledge.py, web.py
-    rag/            embeddings.py, vectorstore.py, documents.py, chunking.py, ingest.py
-    db/             mongo.py, models.py, repository.py
-    config.py       all environment variables, declared once
-  data/knowledge/   the corpus, as markdown
-  scripts/          build_index.py
-  tests/
-chat-ui/            React frontend
-docs/               plan.md, architecture.md
+apps/
+  chat-ui/            React frontend
+services/
+  api/                FastAPI + agents
+    app/
+      api/routes/     chat.py (SSE), health.py
+      agent/          graph.py, prompts.py, llm.py, state.py, studio.py
+      tools/          menu.py, knowledge.py, web.py
+      rag/            embeddings.py, vectorstore.py, documents.py, chunking.py, ingest.py
+      db/             mongo.py, models.py, repository.py
+      config.py       all environment variables, declared once
+      tracing.py      LangSmith setup
+    data/knowledge/   the corpus, as markdown
+    scripts/          build_index.py
+    tests/            unit tests; integration/ needs the compose stack
+    langgraph.json    LangGraph Studio entry point
+platform/
+  postgres/           migrate.sh, migrations/, dev seed
+  mongo/              seed.js (local copy of the ordering app's menu)
+compose.yaml          local platform, grouped into profiles
+docs/                 roadmap.md, architecture.md, labs/
 ```
 
 ---
