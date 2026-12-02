@@ -1,0 +1,67 @@
+[project]
+name = "banchan-api"
+version = "3.0.0.dev0"
+description = "Chat API and agents for the Banchan restaurant-operations platform"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # ---- Web framework ----
+    "fastapi",
+    "uvicorn[standard]",
+    "sse-starlette",
+    "pydantic",
+    "pydantic-settings",
+    # ---- Agent orchestration ----
+    "langchain",
+    "langchain-core",
+    "langchain-community",
+    "langgraph",
+    "langchain-groq",
+    # ---- Retrieval ----
+    "faiss-cpu",
+    "langchain-openai", # only used when EMBEDDING_PROVIDER=openai
+    # ---- Database ----
+    "motor",
+    "pymongo",
+    # ---- Utilities ----
+    "python-dotenv",
+    "httpx",
+    # Local embeddings (EMBEDDING_PROVIDER=local) need sentence-transformers,
+    # which pulls in torch (~2 GB). Imported lazily and left out on purpose.
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "ruff",
+    # Integration tests talk to the compose Postgres directly.
+    "psycopg[binary]",
+    # `langgraph dev` serves the agent to LangGraph Studio.
+    "langgraph-cli[inmem]",
+]
+
+[tool.uv]
+# An application, not a library: install its dependencies, not the project itself.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q --strict-markers -rs"
+filterwarnings = ["ignore::DeprecationWarning"]
+markers = [
+    "integration: needs the compose stack (docker compose --profile core up)",
+]
+
+[tool.ruff]
+line-length = 90
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# prompts.py is a natural-language prompt, not code. Hard-wrapping it would
+# hurt readability without making the prompt any better.
+"app/agent/prompts.py" = ["E501"]

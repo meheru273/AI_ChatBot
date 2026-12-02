@@ -1,0 +1,82 @@
+# Local platform. Every service belongs to a profile, so you start only what
+# the current phase needs:
+#
+#   docker compose --profile core up -d      # Postgres + Mongo, migrated and seeded
+#
+# Credentials here are for local development only and are not secrets.
+
+name: banchan
+
+services:
+  # ---- Postgres: the platform's own database (tenancy, later vectors, memory) ----
+  postgres:
+    image: pgvector/pgvector:pg18
+    profiles: [core]
+    environment:
+      POSTGRES_USER: banchan          # owner role: runs migrations, bypasses RLS
+      POSTGRES_PASSWORD: banchan_dev
+      POSTGRES_DB: banchan
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "banchan", "-d", "banchan"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: create the app role, apply pending migrations, load dev seed data.
+  postgres-migrate:
+    image: pgvector/pgvector:pg18
+    profiles: [core]
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      PGHOST: postgres
+      PGUSER: banchan
+      PGPASSWORD: banchan_dev
+      PGDATABASE: banchan
+      APP_DB_PASSWORD: app_dev        # the role the application connects as
+    volumes:
+      - ./platform/postgres:/platform:ro
+    entrypoint: ["sh", "/platform/migrate.sh"]
+
+  # ---- MongoDB: local stand-in for the ordering app's Atlas cluster ----
+  # A single-node replica set, because change streams (and so Debezium CDC in
+  # phase 2) only work on replica sets.
+  mongo:
+    image: mongo:8.0
+    profiles: [core]
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports: ["27017:27017"]
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      # Initiates the replica set on first run; a no-op afterwards.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status().ok } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}).ok }"
+      interval: 3s
+      timeout: 10s
+      retries: 20
+
+  # One-shot: seed the Banchan menu if the database is empty.
+  mongo-seed:
+    image: mongo:8.0
+    profiles: [core]
+    depends_on:
+      mongo: { condition: service_healthy }
+    volumes:
+      - ./platform/mongo:/platform:ro
+    entrypoint:
+      - mongosh
+      - mongodb://mongo:27017/menu?directConnection=true
+      - --quiet
+      - /platform/seed.js
+
+volumes:
+  pgdata:
+  mongodata:

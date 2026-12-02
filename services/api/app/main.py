@@ -12,6 +12,7 @@ from app.api.routes import chat, health
 from app.config import get_settings
 from app.db.mongo import close_mongo, init_mongo
 from app.rag.ingest import get_vector_store
+from app.tracing import configure_tracing
 
 logging.basicConfig(
     level=logging.INFO,
@@ -52,6 +53,7 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    configure_tracing(settings)
 
     app = FastAPI(
         title="Banchan RAG Assistant",

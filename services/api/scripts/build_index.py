@@ -1,6 +1,6 @@
 """Rebuild the FAISS index from MongoDB and the knowledge corpus.
 
-Run from the `server/` directory:
+Run from the `services/api/` directory:
 
     python -m scripts.build_index
     python -m scripts.build_index --provider local

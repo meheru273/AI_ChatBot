@@ -5,7 +5,7 @@ Two sources feed the index:
 1. **MongoDB** — each menu item is rendered into a prose passage
    (`MenuItem.to_passage`) so semantic queries can reach dish content, plus a
    passage per restaurant covering location and service details.
-2. **Markdown** in `server/data/knowledge/` — policy, glossary and FAQ
+2. **Markdown** in `services/api/data/knowledge/` — policy, glossary and FAQ
    content that has no representation in the database.
 
 Every chunk carries a `type` and `source` in its metadata so the retriever can
