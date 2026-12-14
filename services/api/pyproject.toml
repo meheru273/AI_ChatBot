@@ -16,17 +16,28 @@ dependencies = [
     "langchain-community",
     "langgraph",
     "langchain-groq",
+    "groq", # imported directly: its error types decide when to fall back (D6)
+    # ---- Tools over MCP (phase 4) ----
+    "mcp",
     # ---- Retrieval ----
     "faiss-cpu",
     "langchain-openai", # only used when EMBEDDING_PROVIDER=openai
     # ---- Database ----
     "motor",
     "pymongo",
+    # ---- Index maintenance and retrieval in Postgres (phases 2-3) ----
+    "banchan-stream", # shared Kafka contracts and clients (workspace member)
+    "psycopg[binary,pool]",
+    "pgvector",
     # ---- Utilities ----
     "python-dotenv",
+    "pyjwt>=2.10", # access tokens (phase 9)
+    "prometheus-client", # GET /metrics (phase 8)
     "httpx",
     # Local embeddings (EMBEDDING_PROVIDER=local) need sentence-transformers,
     # which pulls in torch (~2 GB). Imported lazily and left out on purpose.
+    # ---- Durable agent threads (phase 5) ----
+    "langgraph-checkpoint-postgres>=3.2.1",
 ]
 
 [dependency-groups]
@@ -34,11 +45,14 @@ dev = [
     "pytest",
     "pytest-asyncio",
     "ruff",
-    # Integration tests talk to the compose Postgres directly.
-    "psycopg[binary]",
     # `langgraph dev` serves the agent to LangGraph Studio.
     "langgraph-cli[inmem]",
+    # Only for the phase 5 comparison against our own harness.
+    "deepagents>=0.7.44",
 ]
+
+[tool.uv.sources]
+banchan-stream = { workspace = true }
 
 [tool.uv]
 # An application, not a library: install its dependencies, not the project itself.
@@ -65,3 +79,12 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 # prompts.py is a natural-language prompt, not code. Hard-wrapping it would
 # hurt readability without making the prompt any better.
 "app/agent/prompts.py" = ["E501"]
+"app/copilot/prompts.py" = ["E501"]
+"app/memory/extraction.py" = ["E501"]
+"app/memory/recall.py" = ["E501"]
+"app/workflows/briefing/write.py" = ["E501"]
+"app/workflows/recall/matching.py" = ["E501"]
+"app/workflows/recall/verify.py" = ["E501"]
+"evals/memory/run.py" = ["E501"]
+"evals/agent/environment.py" = ["E501"]
+"evals/memory/variants.py" = ["E501"]

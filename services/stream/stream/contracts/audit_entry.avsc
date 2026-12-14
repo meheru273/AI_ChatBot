@@ -1,0 +1,17 @@
+{
+  "type": "record",
+  "name": "AuditEntry",
+  "namespace": "io.banchan.audit.v1",
+  "doc": "One tool call by an agent or an MCP client. Append-only; keyed by tenant.",
+  "fields": [
+    {"name": "event_id", "type": "string"},
+    {"name": "tenant_id", "type": "string"},
+    {"name": "actor", "type": "string", "doc": "User id from the verified token, or 'anonymous'."},
+    {"name": "role", "type": "string"},
+    {"name": "tool", "type": "string"},
+    {"name": "arguments", "type": "string", "doc": "JSON; field names only for tools that take personal data."},
+    {"name": "outcome", "type": "string", "doc": "attempt | ok | error | denied"},
+    {"name": "reason", "type": "string", "default": ""},
+    {"name": "occurred_at", "type": {"type": "long", "logicalType": "timestamp-millis"}}
+  ]
+}

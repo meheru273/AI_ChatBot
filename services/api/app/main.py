@@ -8,10 +8,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import chat, health
+from app.api.routes import actions, chat, health, memory
 from app.config import get_settings
 from app.db.mongo import close_mongo, init_mongo
-from app.rag.ingest import get_vector_store
+from app.memory import turns
+from app.metrics import register_pipeline_metrics
+from app.rag.retrievers import get_retriever
+from app.security import audit
+from app.security.middleware import Authenticate
 from app.tracing import configure_tracing
 
 logging.basicConfig(
@@ -39,15 +43,20 @@ async def lifespan(app: FastAPI):
         logger.error("MongoDB unavailable at startup: %s", exc)
 
     try:
-        store = get_vector_store()
-        if store is not None:
-            logger.info("Vector index ready: %d chunks", len(store))
+        retriever = get_retriever()
+        if retriever is not None:
+            logger.info("Retriever ready: %s", retriever.name)
     except Exception as exc:  # noqa: BLE001
-        logger.error("Vector index unavailable at startup: %s", exc)
+        logger.error("Retriever unavailable at startup: %s", exc)
+
+    if settings.memory_enabled:  # the same switch: is there a Postgres?
+        register_pipeline_metrics()
 
     logger.info("Listening on port %d", settings.port)
     yield
 
+    turns.flush()
+    audit.flush()
     await close_mongo()
 
 
@@ -65,16 +74,20 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    app.add_middleware(Authenticate)
+    # Added last, so it runs first: a 401 carries CORS headers too.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
         allow_headers=["*"],
     )
 
     app.include_router(health.router)
     app.include_router(chat.router)
+    app.include_router(memory.router)
+    app.include_router(actions.router)
 
     return app
 

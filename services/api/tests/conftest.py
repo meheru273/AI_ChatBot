@@ -24,14 +24,29 @@ os.environ.setdefault("MONGO_URI", "mongodb://localhost:27017/test")
 os.environ.setdefault("MONGO_DB", "test")
 os.environ.setdefault("EMBEDDING_PROVIDER", "local")  # never actually constructed
 os.environ.setdefault("RETRIEVAL_TOP_K", "3")
+# Unit tests never reach Postgres; the pgvector retrievers have their own
+# integration tests.
+os.environ.setdefault("RETRIEVER", "faiss")
 # Registers the web tools; no request is ever made with it.
 os.environ.setdefault("JINA_API_KEY", "test-jina-key")
+# Unit tests have no Kafka.
+os.environ["AUDIT_ENABLED"] = "false"
+os.environ["JWT_SECRET"] = "test-secret-of-at-least-32-characters"
 
 from app.rag.chunking import Chunk  # noqa: E402
 from app.rag.embeddings import EmbeddingProvider  # noqa: E402
 from app.rag.vectorstore import VectorStore  # noqa: E402
 
 FAKE_DIMENSION = 32
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits(monkeypatch):
+    """Every test starts with a full allowance."""
+    from app.security import ratelimit
+
+    for limit in (ratelimit.CHAT_ANONYMOUS, ratelimit.CHAT_SIGNED_IN):
+        monkeypatch.setattr(limit, "_buckets", {})
 
 
 class FakeEmbeddingProvider(EmbeddingProvider):
@@ -144,10 +159,14 @@ class FakeGraph:
         self.raise_at_token = raise_at_token
         self.received_messages: list = []
 
+    def _receive(self, state: dict, config: dict | None) -> None:
+        self.received_messages = state["messages"]
+        self.received_state, self.received_config = state, config
+
     async def ainvoke(self, state: dict, config: dict | None = None) -> dict:
         from langchain_core.messages import AIMessage
 
-        self.received_messages = state["messages"]
+        self._receive(state, config)
         return {"messages": [AIMessage(content="".join(self.tokens))]}
 
     async def astream_events(
@@ -155,7 +174,7 @@ class FakeGraph:
     ):
         from langchain_core.messages import AIMessageChunk
 
-        self.received_messages = state["messages"]
+        self._receive(state, config)
 
         for name in self.tool_names:
             yield {"event": "on_tool_start", "name": name, "data": {"input": {}}}
@@ -188,7 +207,9 @@ def client(monkeypatch, fake_graph: FakeGraph):
     from app.api.routes import chat as chat_route
 
     graph_holder = {"graph": fake_graph}
-    monkeypatch.setattr(chat_route, "build_agent_graph", lambda: graph_holder["graph"])
+    monkeypatch.setattr(
+        chat_route, "build_agent_graph", lambda role: graph_holder["graph"]
+    )
 
     from app.main import create_app
 

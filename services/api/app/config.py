@@ -33,6 +33,11 @@ class Settings(BaseSettings):
     # ---- LLM ----
     groq_api_key: str
     groq_model: str = "openai/gpt-oss-120b"
+    # Tried in order when the model above is rate-limited or down (D6).
+    groq_fallback_models: list[str] = ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"]
+    # For housekeeping calls (summarising context), so they don't spend the
+    # main model's budget.
+    groq_small_model: str = "openai/gpt-oss-20b"
     llm_temperature: float = 0.3
 
     # ---- Embeddings ----
@@ -58,6 +63,7 @@ class Settings(BaseSettings):
     )
     # The Banchan menu-service database, holding menuitems/categories/restaurants.
     mongo_db: str = "menu"
+    mongo_tenant: str = "banchan"  # whose menu that is
 
     # ---- Web access (Jina search + reader, reusing JINA_API_KEY) ----
     # A single search returns eight results of ~30k characters; these caps keep
@@ -68,6 +74,24 @@ class Settings(BaseSettings):
     web_page_max_chars: int = 4000
 
     # ---- Retrieval ----
+    # Which retriever search_knowledge uses (DR-25). "faiss" is the v2 index
+    # and needs no Postgres, which keeps the existing Render deploy working;
+    # the others read the pgvector `chunks` table kept fresh by the worker.
+    retriever: Literal["faiss", "dense", "keyword", "hybrid", "hybrid_rerank"] = (
+        "hybrid_rerank"
+    )
+    # The application role (row-level security applies) and, until phase 9
+    # adds authentication, the single tenant this API serves.
+    postgres_app_dsn: str = "postgresql://app_user:app_dev@localhost:5432/banchan"
+    tenant_id: str = "banchan"
+    # Remember signed-in guests across chats. Needs Postgres and Kafka, so it is
+    # off on the Render deploy, like the pgvector retrievers.
+    memory_enabled: bool = True
+    # Write every tool call to audit.v1. Needs Kafka. With it on, a tool that
+    # changes data refuses to run when the entry can't be written.
+    audit_enabled: bool = True
+    # Signs access tokens. Without it nobody can sign in; chat stays anonymous.
+    jwt_secret: str | None = Field(default=None, min_length=32)
     faiss_index_path: Path = SERVER_ROOT / "data" / "index"
     knowledge_path: Path = SERVER_ROOT / "data" / "knowledge"
     retrieval_top_k: int = 4
@@ -82,6 +106,9 @@ class Settings(BaseSettings):
     langsmith_tracing: bool = False
     langsmith_api_key: str | None = None
     langsmith_project: str = "banchan-dev"
+    # Share of conversations traced. The free plan stops at 5,000 traces a
+    # month, so load tests should run at 0.01 or so.
+    langsmith_sampling_rate: float = Field(default=1.0, ge=0, le=1)
 
     # ---- Server ----
     port: int = 8000
