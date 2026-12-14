@@ -1,0 +1,20 @@
+groups:
+  - name: banchan
+    rules:
+      - alert: ConsumerLagGrowing
+        expr: sum by (consumergroup) (kafka_consumergroup_lag) > 500
+        for: 5m
+        annotations:
+          summary: "{{ $labels.consumergroup }} is {{ $value }} messages behind"
+      - alert: ActionWaitingTooLong
+        expr: banchan_pending_actions > 0
+        for: 30m
+        annotations:
+          summary: "A proposed action has waited 30 minutes for a decision"
+      - alert: ChatErrors
+        expr: >
+          sum(rate(banchan_turn_seconds_count{outcome="error"}[10m]))
+          / sum(rate(banchan_turn_seconds_count[10m])) > 0.1
+        for: 5m
+        annotations:
+          summary: "More than 10% of chat answers are failing"

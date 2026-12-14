@@ -26,4 +26,9 @@ def configure_tracing(settings: Settings) -> None:
     os.environ["LANGSMITH_TRACING"] = "true"
     os.environ["LANGSMITH_API_KEY"] = settings.langsmith_api_key
     os.environ["LANGSMITH_PROJECT"] = settings.langsmith_project
-    logger.info("LangSmith tracing on, project %r", settings.langsmith_project)
+    os.environ["LANGSMITH_TRACING_SAMPLING_RATE"] = str(settings.langsmith_sampling_rate)
+    logger.info(
+        "LangSmith tracing on, project %r, sampling %.0f%%",
+        settings.langsmith_project,
+        settings.langsmith_sampling_rate * 100,
+    )

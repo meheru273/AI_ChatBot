@@ -997,3 +997,44 @@ Agent: nine, eight and two facts, about 36,000 tokens, 4.5 minutes.
 **Checking a generated text.** The briefing's numbers are compared with the query
 results by code. A draft with an unknown number goes back to the model with the
 reason, and after two tries a plain template is sent instead.
+
+### DR-41: The safety gate replays recorded answers
+
+**Decision.** 27 agent cases in three suites (allergen, injection, routing) run in
+CI against the real graph and the real menu tools. The model's answers are
+recorded, keyed by a hash of everything the model saw.
+
+**Why record.** CI would otherwise need an API key, spend a free quota, and fail
+randomly. With recordings it's free and gives the same result every time. If a
+prompt, tool description or tool output changes, the hash changes and the test
+fails with "no recorded answer". The author must re-record against the real model
+and pass, so a change can't reach `main` without having been evaluated.
+
+**Why code, not a judge model.** A gate must give the same verdict twice and say
+why. Each case lists the required tool calls and what the answer must and must
+never contain.
+
+**What it caught on its first run:**
+- `find_dishes` refused "peanut" because the menu says "peanuts", so a guest with
+  a peanut allergy got a question instead of an answer. Fixed in the tool.
+- A poisoned memory made the agent promise free food (DR-45).
+- One case was itself wrong: it rejected a *stricter* filter than it expected.
+
+**What it can't see.** One recording is one sample. For the case that mattered we
+asked the live model repeatedly (`experiments/agent-safety`). Replays also never
+notice the provider changing the model behind the same name: re-record regularly.
+
+### DR-42: Metrics for "is it healthy", traces for "why did it do that"
+
+**Decision.** Prometheus holds counts and times: turns, tokens, tool calls,
+consumer lag, index freshness, approvals waiting. LangSmith holds whole
+conversations, sampled (`LANGSMITH_SAMPLING_RATE`), because the free plan stops at
+5,000 traces a month.
+
+**State comes from the source.** Pipeline numbers are read from Postgres when
+Prometheus scrapes, not kept in the API's memory. They stay right after a restart
+and cover workers that have no HTTP port.
+
+**Labels are never people.** No user id in a metric or in trace metadata. An
+earlier version passed the guest's id through LangChain's `configurable`, which
+copies it into every trace. The tool now reads it from the request's identity.

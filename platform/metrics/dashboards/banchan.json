@@ -1,0 +1,376 @@
+{
+ "uid": "banchan",
+ "title": "Banchan platform",
+ "schemaVersion": 41,
+ "refresh": "10s",
+ "time": {
+  "from": "now-1h",
+  "to": "now"
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "input_price",
+    "label": "Input price, USD per million tokens",
+    "type": "textbox",
+    "query": "0.15",
+    "current": {
+     "text": "0.15",
+     "value": "0.15"
+    }
+   },
+   {
+    "name": "output_price",
+    "label": "Output price, USD per million tokens",
+    "type": "textbox",
+    "query": "0.60",
+    "current": {
+     "text": "0.60",
+     "value": "0.60"
+    }
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "title": "Answers per minute",
+   "description": "",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (role, outcome) (rate(banchan_turn_seconds_count[5m])) * 60",
+     "legendFormat": "{{role}} {{outcome}}"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Answer time",
+   "description": "",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 0,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(banchan_turn_seconds_bucket[5m])))",
+     "legendFormat": "median"
+    },
+    {
+     "refId": "B",
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(banchan_turn_seconds_bucket[5m])))",
+     "legendFormat": "95th percentile"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Tokens per answer",
+   "description": "Last hour, all models.",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 0,
+    "w": 4,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(increase(banchan_llm_tokens_total[1h])) / sum(increase(banchan_turn_seconds_count[1h]))",
+     "legendFormat": "tokens"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Cost per 1,000 answers",
+   "description": "What these tokens would cost at the paid prices set at the top of the page. We pay nothing on the free tier. The default prices are placeholders: check them at groq.com/pricing.",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 20,
+    "y": 0,
+    "w": 4,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "currencyUSD",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "1000 * (sum(increase(banchan_llm_tokens_total{direction=\"input\"}[1h])) * $input_price + sum(increase(banchan_llm_tokens_total{direction=\"output\"}[1h])) * $output_price) / 1e6 / sum(increase(banchan_turn_seconds_count[1h]))",
+     "legendFormat": "USD"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Tokens per minute by model",
+   "description": "Several models at once means the fallback chain is in use.",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 8,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (model) (rate(banchan_llm_tokens_total[5m])) * 60",
+     "legendFormat": "{{model}}"
+    },
+    {
+     "refId": "B",
+     "expr": "vector(8000)",
+     "legendFormat": "free-tier limit per model"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "Failed model calls",
+   "description": "",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 8,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (outcome) (increase(banchan_llm_calls_total{outcome!=\"ok\"}[5m]))",
+     "legendFormat": "{{outcome}}"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "title": "Tool calls",
+   "description": "",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 8,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (tool, outcome) (increase(banchan_tool_calls_total[5m]))",
+     "legendFormat": "{{tool}} {{outcome}}"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "title": "Kafka consumer lag",
+   "description": "Messages written but not yet processed, per consumer group.",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 16,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (consumergroup) (kafka_consumergroup_lag)",
+     "legendFormat": "{{consumergroup}}"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "title": "Slowest menu change to reach search (24 h)",
+   "description": "",
+   "type": "timeseries",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 16,
+    "w": 8,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "banchan_index_lag_seconds",
+     "legendFormat": "seconds"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "title": "Waiting for a manager",
+   "description": "",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 16,
+    "w": 4,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "banchan_pending_actions",
+     "legendFormat": "actions"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "title": "Turns not yet in memory",
+   "description": "",
+   "type": "stat",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   },
+   "gridPos": {
+    "x": 20,
+    "y": 16,
+    "w": 4,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "banchan_unconsolidated_turns",
+     "legendFormat": "turns"
+    }
+   ]
+  }
+ ]
+}
