@@ -27,6 +27,7 @@ from stream.db import tenant_tx
 
 from app.rag.retrievers.hybrid import HybridRetriever
 from app.rag.retrievers.pg import PgDenseRetriever, PgKeywordRetriever
+from app.tenancy import as_tenant
 from evals.retrieval.dataset import load_questions
 from evals.retrieval.metrics import evaluate
 
@@ -116,7 +117,14 @@ def retrievers(conn, frozen):
     embedder = FrozenQueries(dict(zip((q.q for q in questions), frozen[2], strict=True)))
     dense = PgDenseRetriever(pool, embedder)
     keyword = PgKeywordRetriever(pool)
-    return {"dense": dense, "keyword": keyword, "hybrid": HybridRetriever(dense, keyword)}
+    # Retrievers search the current tenant: without this they would score
+    # whatever the real index happens to hold, not the fixture.
+    with as_tenant(TENANT):
+        yield {
+            "dense": dense,
+            "keyword": keyword,
+            "hybrid": HybridRetriever(dense, keyword),
+        }
 
 
 def test_fixture_matches_the_question_set(frozen):
