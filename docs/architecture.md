@@ -293,6 +293,19 @@ and paragraph boundaries first, so chunks rarely cut mid-sentence.
 Every chunk carries `type` and `source`, which lets the retriever scope a search
 (`doc_type=`) and lets the model cite where an answer came from.
 
+**v3 (phase 3).** The diagram above is the v2 path, which the Render deploy still
+uses. Locally, the index lives in the pgvector `chunks` table, fed by streams
+(DR-23). The knowledge tool searches it through a configurable retriever
+(`RETRIEVER`), hybrid with reranking by default:
+
+```
+question ─┬─▶ dense: embed ─▶ HNSW cosine, top 20 ─┐
+          │                                        ├─▶ RRF ─▶ top 20 ─▶ Jina reranker ─▶ top 4
+          └─▶ keyword: OR-ed tsquery, top 20 ──────┘
+```
+
+See DR-25 to DR-27.
+
 ---
 
 ## 5. Testing strategy
@@ -312,18 +325,18 @@ they genuinely assert well-formed framing.
 
 ## 6. Known limitations
 
-1. **No persistent conversation state.** History round-trips through the client, so it
-   is bounded by the request body and lost on refresh. A LangGraph checkpointer with
-   thread IDs would be the fix.
-2. **The index is a build artifact.** A menu change in Atlas is invisible until
-   `build_index` reruns. Fine at this size; a scheduled rebuild or Atlas Vector Search
-   would fix it.
-3. **No auth or rate limiting.** The endpoints are open. Anyone with the URL can spend
-   your Groq quota.
-4. **`search_knowledge` embeds synchronously** inside the async handler. At top-k over
-   tens of chunks the blocking window is negligible; at scale it needs a thread.
-5. **Retrieval quality is untested against a labelled set.** There is no
-   precision/recall measurement, so "is retrieval good" is currently a judgement call.
+These are the v2 app's limitations, and what became of them.
+
+1. **No persistent conversation state.** The customer chat still sends its history with
+   each request. Signed-in guests are remembered across chats (DR-35), and the copilot
+   has durable threads (DR-33).
+2. **The index is a build artifact.** Fixed for the v3 stack by CDC into pgvector
+   (DR-22). Still true of the Render deploy, which uses FAISS.
+3. **No auth or rate limiting.** Fixed (DR-43). The limits are in memory, per process.
+4. **`search_knowledge` embeds synchronously** inside the async handler. Negligible at
+   this size.
+5. **Retrieval quality is untested against a labelled set.** Fixed (phase 3): 73
+   labelled questions with a recall gate in CI.
 
 ---
 
@@ -1102,3 +1115,30 @@ transaction.
 prompt broke none of the three cases we sampled, twice each. The tool's
 description and its output already carry the rule. That's the better place for it,
 and it means the prompt rules are a second layer, not the first.
+
+### DR-46: One image, two charts, one command
+
+**Decision.** The API and the four workers share one image and differ only in their
+command, so they always agree on the event contracts. `deploy/data` (Postgres,
+Mongo, Kafka, schema registry) is separate from `deploy/banchan` (our code): with
+managed services you install only the second.
+
+**`deploy/up.py`** goes from a clone to a running cluster, and CI runs the same
+script on a throwaway one. It always names the kind context, so it can't touch
+another cluster you're logged in to. Keys go from `.env` into a Kubernetes Secret
+through stdin. They never appear in a values file, a Helm release or a command line.
+
+**Order.** Schema, menu, topics and knowledge run as a pre-install hook. New pods
+start only if it succeeds. Migrations must therefore work with the *old* code too,
+which is still serving while they run.
+
+**Shutdown.** `STOPSIGNAL SIGINT`: Python as process 1 ignores SIGTERM, so each
+worker would hang until it was killed 30 seconds later. That wasn't enough for the
+memory worker, which still took 31 seconds. An asyncio program is stopped by
+cancelling its task, and that only takes effect at an `await` that really pauses; an
+idle loop had none. Workers now stop in 3 to 7 seconds.
+
+**Left out, on purpose.** Debezium, so menu edits don't reach the cluster's search
+index. Prices and allergens still come straight from Mongo. Also autoscaling: the
+LLM quota is the bottleneck, and more pods would only multiply the in-memory rate
+limits. And the cloud: that costs money and is your call.

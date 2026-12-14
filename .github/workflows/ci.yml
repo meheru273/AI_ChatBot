@@ -25,6 +25,10 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U banchan -d banchan"
           --health-interval 3s --health-timeout 3s --health-retries 20
+      # The agent evals read the real (seeded) menu.
+      mongo:
+        image: mongo:8.0
+        ports: ["27017:27017"]
 
     steps:
       - uses: actions/checkout@v4
@@ -34,10 +38,10 @@ jobs:
           enable-cache: true
 
       - name: Install dependencies
-        run: uv sync --locked
+        run: uv sync --locked --all-packages
 
       - name: Lint
-        run: uv run ruff check app tests scripts
+        run: uv run ruff check app tests scripts evals
 
       - name: Migrate Postgres
         # migrate.sh expects the platform folder at /platform, as in compose.
@@ -52,13 +56,31 @@ jobs:
           sudo ln -s "$GITHUB_WORKSPACE/platform/postgres" /platform
           sh platform/postgres/migrate.sh
 
+      - name: Seed Mongo
+        working-directory: .
+        run: |
+          docker run --rm --network host -v "$PWD/platform/mongo:/platform:ro" mongo:8.0 \
+            mongosh mongodb://localhost:27017/menu --quiet --file /platform/seed.js
+
       - name: Test
-        # Unit tests fake the LLM, embeddings and Mongo, so no secrets are
-        # needed; these values only satisfy Settings validation at import.
+        # Includes the safety gate: recorded agent evals are replayed, and fail
+        # if a rule is broken or if a prompt or tool changed without re-recording
+        # (tests/integration/test_agent_evals.py). No secrets are needed; these
+        # values only satisfy Settings validation at import.
         env:
           GROQ_API_KEY: test-key
           MONGO_URI: mongodb://localhost:27017/test
           EMBEDDING_PROVIDER: local
+        run: uv run pytest
+
+      - name: Lint stream
+        working-directory: services/stream
+        run: uv run ruff check stream tests
+
+      - name: Test stream
+        # Unit tests need no broker; the integration tests use the Postgres
+        # service above to prove the aggregator never double-counts.
+        working-directory: services/stream
         run: uv run pytest
 
   frontend:
@@ -82,3 +104,29 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # Build the images, then deploy them the way a person would: the same one
+  # command, on a throwaway cluster. kind, helm and kubectl come with the runner.
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to kind
+        env:
+          GROQ_API_KEY: not-a-real-key
+          JINA_API_KEY: not-a-real-key
+        run: python3 deploy/up.py
+
+      - name: Smoke test
+        run: |
+          curl -fsS localhost:8001/health | tee /dev/stderr | grep -q '"mongo_connected":true'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8001/actions)" = 401
+
+      - name: What went wrong
+        if: failure()
+        run: |
+          kubectl --context kind-banchan get pods
+          kubectl --context kind-banchan describe pods | tail -100
+          kubectl --context kind-banchan logs job/setup --all-containers --tail 50

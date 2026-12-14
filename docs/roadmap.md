@@ -131,6 +131,11 @@ Banchan is tenant #1. A second synthetic restaurant exists to prove the tenants 
 
 ## 5. Phases
 
+> **Status, 14 December 2026:** phases 0 to 10 are built, each with a lab in `docs/labs/`.
+> Phase 11 is for later. Planned but not done: LongMemEval/LoCoMo and an off-the-shelf memory
+> library (phase 6); LangSmith datasets and an annotation queue (phase 8); the cloud
+> deployment of the v3 stack (phase 10).
+
 Each phase delivers a working vertical slice.
 
 ### How each phase runs: I build, then you learn by operating it

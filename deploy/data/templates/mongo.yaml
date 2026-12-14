@@ -1,0 +1,48 @@
+# A one-node replica set, as in compose: change streams need one.
+apiVersion: v1
+kind: Service
+metadata: { name: mongo }
+spec:
+  clusterIP: None
+  # The node must resolve its own name to start the replica set, and only
+  # becomes ready once it has.
+  publishNotReadyAddresses: true
+  selector: { app: mongo }
+  ports: [{ port: 27017 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: { name: mongo }
+spec:
+  serviceName: mongo
+  selector: { matchLabels: { app: mongo } }
+  template:
+    metadata: { labels: { app: mongo } }
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: mongo
+          image: mongo:8.0
+          args: [--replSet, rs0, --bind_ip_all, --wiredTigerCacheSizeGB, "0.25"]
+          ports: [{ containerPort: 27017 }]
+          readinessProbe:
+            exec:
+              command:
+                - mongosh
+                - --quiet
+                - --eval
+                - >-
+                  try { rs.status().ok }
+                  catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}).ok }
+            periodSeconds: 5
+            timeoutSeconds: 15
+            failureThreshold: 20
+          resources:
+            requests: { cpu: 50m, memory: 256Mi }
+            limits: { memory: 768Mi }
+          volumeMounts: [{ name: data, mountPath: /data/db }]
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 1Gi } }

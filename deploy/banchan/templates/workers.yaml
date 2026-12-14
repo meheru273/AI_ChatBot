@@ -1,0 +1,24 @@
+{{- range $name, $module := .Values.workers }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: {{ $name }} }
+spec:
+  # The old consumer leaves before the new one joins: no double rebalance.
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: {{ $name }} } }
+  template:
+    metadata: { labels: { app: {{ $name }} } }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: {{ $name }}
+          image: "{{ $.Values.image.app }}:{{ $.Values.image.tag }}"
+          command: [python, -m, {{ $module }}]
+          {{- include "banchan.env" $ | nindent 10 }}
+          {{- include "banchan.locked" $ | nindent 10 }}
+          resources:
+            requests: { cpu: 25m, memory: 128Mi }
+            limits: { memory: 512Mi }
+{{- end }}

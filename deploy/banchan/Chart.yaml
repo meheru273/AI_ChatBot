@@ -1,0 +1,4 @@
+apiVersion: v2
+name: banchan
+description: The Banchan platform - the chat API and its workers.
+version: 0.1.0

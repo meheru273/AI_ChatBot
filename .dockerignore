@@ -1,0 +1,19 @@
+# Keeps secrets out of every image, and the build context small.
+.env
+**/.env
+.git
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+apps
+data
+docs
+experiments
+demo.mp4
+*.png
+services/api/data/index
+services/api/tests
+services/api/evals
+services/stream/tests

@@ -14,9 +14,25 @@ So the agent has both paths and chooses.
 | "How much is bibimbap?" | MongoDB query | Exact value |
 | "What's under £6?" | MongoDB `$lt` | Numeric predicate |
 | "I'm allergic to sesame" | MongoDB `$nin` | Must be exact, never approximate |
-| "Something warm and spicy" | FAISS | Fuzzy intent, no keyword overlap |
-| "Japchae vs gimbap?" | FAISS | Comparative, needs prose |
-| "Do you deliver to UB7?" | FAISS over knowledge base | Not in the database |
+| "Something warm and spicy" | Hybrid retrieval | Fuzzy intent, no keyword overlap |
+| "Japchae vs gimbap?" | Hybrid retrieval | Comparative, needs prose |
+| "Do you deliver to UB7?" | Hybrid retrieval over the knowledge base | Not in the database |
+
+Since v3 it is growing into a multi-tenant restaurant-operations platform
+(`docs/roadmap.md`). Each phase ends with a hands-on lab in `docs/labs/`.
+
+| Phase | What it added |
+|---|---|
+| 1. Event backbone | Kafka (KRaft) + Avro contracts, an order simulator, a sales aggregator with exactly-once effect |
+| 2. Ingestion | Debezium CDC from Mongo, an idempotent embedding worker into pgvector, Airflow 3 for FSA alerts and supplier PDFs |
+| 3. Retrieval v2 | Dense, keyword, hybrid (RRF) and reranked retrievers, measured on 73 labelled questions; a recall gate in CI |
+| 4. Tools and MCP | Role-scoped tools, tool discovery, five MCP servers, sales and inventory tools, skills, a Groq fallback chain |
+| 5. Harness | Our own agent harness (planning, files, subagents, compaction, offloading, skills), a manager copilot on durable Postgres threads |
+| 6. Memory | Typed facts with two time axes, written in the chat and by a Kafka worker; guests can see and erase them |
+| 7. Workflows | A recall responder that asks before it acts and can undo, and a daily briefing whose numbers are checked in code |
+| 8. Evals and metrics | 27 recorded agent evals that gate CI without an API key, Prometheus and Grafana, sampled traces |
+| 9. Security | Signed identity, a policy and audit check on every tool call, an MCP gateway, a [threat model](docs/threat-model.md) |
+| 10. Deployment | One image, two Helm charts, one command to a local Kubernetes cluster, [runbooks](docs/runbooks.md) |
 
 ---
 
@@ -26,18 +42,24 @@ So the agent has both paths and chooses.
 apps/chat-ui (React 19)
    │  POST /chat/stream    Server-Sent Events
    ▼
-FastAPI  ──  LangGraph agent  ──▶  ChatGroq (openai/gpt-oss-120b)
+FastAPI  ──  concierge (LangGraph)  ──▶  Groq: gpt-oss-120b → qwen3.8-27b → gpt-oss-20b
                     │
-       ┌────────────┼──────────────┬──────────────────┐
-       ▼            ▼              ▼                  ▼
-  search_menu   filter_menu   search_knowledge   web_search / read_webpage
-  list_categories             (FAISS + embeddings)   (Jina search + reader)
-  restaurant_info
-       │                           │
-       ▼                           ▼
-  MongoDB Atlas              FAISS index over
-  (menu, categories,         menu passages +
-   restaurant)               knowledge markdown
+       ┌────────────┼─────────────────────┬──────────────────┐
+       ▼            ▼                     ▼                  ▼
+  find_dishes   get_restaurant_info   search_knowledge   web_search / read_webpage
+       │                                  │              (Jina search + reader)
+       ▼                                  ▼
+  MongoDB (menu)              pgvector hybrid + reranker (FAISS on the deploy)
+
+manager copilot (our harness, durable threads in Postgres)
+  ├─ subagents: analyst (sales_report, check_stock), researcher (search_knowledge, web)
+  └─ discovers on demand: create_purchase_order, find_dishes, ...
+
+workers (Kafka): indexer · sales aggregator · memory · recall responder ──▶ a person approves
+
+MCP gateway (localhost:8100, token required): menu · knowledge · ordering-analytics · inventory · web
+
+every tool call, from any of these: role and argument policy ──▶ audit.v1 ──▶ the tool
 ```
 
 ### Retrieval
@@ -47,8 +69,11 @@ The index covers two sources: every menu item rendered as a prose passage
 knowledge base in `services/api/data/knowledge/` covering the allergen policy, a Korean
 food glossary, delivery terms, restaurant details, and an FAQ.
 
-Vectors are L2-normalised in a FAISS `IndexFlatIP`, making the score exact cosine
-similarity.
+Locally (v3), the index is the pgvector `chunks` table, kept in step with its sources
+by the phase 2 embedding worker. Search is hybrid (dense + Postgres full text, fused
+with reciprocal rank fusion) and then reranked by a cross-encoder: recall@4 of 1.00 on
+the 73-question set, against 0.86 for the v2 FAISS index (`experiments/retrieval`).
+The Render deploy has no Postgres and keeps FAISS (`RETRIEVER=faiss`).
 
 ### Pluggable embeddings
 
@@ -110,6 +135,36 @@ uv run langgraph dev                  # opens Studio in the browser
 Studio shows the agent graph and lets you run it, step through nodes and inspect
 state. Traces go to LangSmith when `LANGSMITH_API_KEY` is set.
 
+### Manager copilot and MCP servers
+
+```bash
+cd services/api
+uv run python -m app.copilot "Why was Hayes quieter than Uxbridge on Friday?"
+uv run python -m app.copilot --resume <thread>     # continue a killed run
+uv run python -m app.mcp                           # five MCP servers on :8100 (bearer token)
+```
+
+Both need the `core` profile. The copilot is also in Studio as the `manager` graph.
+
+### The whole platform on Kubernetes
+
+```bash
+uv run --no-project python deploy/up.py    # needs docker, kind, kubectl, helm
+```
+
+It builds the images, creates a local `kind` cluster and deploys everything; the API is then
+at <http://localhost:8001>. Remove it with `kind delete cluster --name banchan`.
+
+### Signing in
+
+Without a token the chat is anonymous. For the other roles, set `JWT_SECRET` in `.env` and:
+
+```bash
+cd services/api
+uv run python -m app.security mina --role member     # remembered between visits
+uv run python -m app.security sana --role manager    # approvals, sales, stock
+```
+
 ### Frontend
 
 ```bash
@@ -124,12 +179,16 @@ The API URL comes from `REACT_APP_API_URL` (`apps/chat-ui/.env.development`,
 ### Tests
 
 ```bash
-cd services/api && uv run pytest    # 142 unit + 5 integration (tenant isolation)
-cd apps/chat-ui && npm test         # 17 tests
+cd services/api && uv run pytest     # 294: unit, plus integration tests on the compose stack
+cd services/stream && uv run pytest  # 19: windows, simulator, schemas, aggregator
+cd apps/chat-ui && npm test          # 17 tests
 ```
 
 The integration tests need the `core` profile running. Locally they skip without
-it; in CI they run against a Postgres service container and fail rather than skip.
+it; in CI they run against Postgres and Mongo containers and fail rather than skip.
+They include a retrieval-quality gate that scores the real SQL retrievers on a frozen
+index (no API key needed), a kill-and-resume test for durable threads, the agent safety
+gate, and a test that no agent path crosses tenants.
 
 ---
 
@@ -181,21 +240,32 @@ services/
   api/                FastAPI + agents
     app/
       api/routes/     chat.py (SSE), health.py
-      agent/          graph.py, prompts.py, llm.py, state.py, studio.py
-      tools/          menu.py, knowledge.py, web.py
-      rag/            embeddings.py, vectorstore.py, documents.py, chunking.py, ingest.py
-      db/             mongo.py, models.py, repository.py
+      agent/          the concierge: graph.py, prompts.py, llm.py (fallback chain), state.py
+      harness/        our agent harness and its middlewares (phase 5)
+      copilot/        the manager copilot on the harness; CLI with durable threads
+      tools/          the role-scoped registry, every tool, discovery, skills
+      mcp/            five MCP servers built from the registry
+      indexing/       the embedding worker (phase 2)
+      rag/            embeddings, retrievers/ (dense, keyword, hybrid, rerank), FAISS
+      db/             mongo, postgres (pool, RLS-scoped queries), checkpoints
       config.py       all environment variables, declared once
       tracing.py      LangSmith setup
     data/knowledge/   the corpus, as markdown
-    scripts/          build_index.py
+    evals/retrieval/  labelled questions, metrics, the frozen CI fixture
+    skills/           SKILL.md playbooks the copilot loads on demand
+    scripts/          build_index.py, measure_freshness.py
     tests/            unit tests; integration/ needs the compose stack
     langgraph.json    LangGraph Studio entry point
+  stream/             Kafka contracts, simulator, aggregator, ingestion jobs
 platform/
   postgres/           migrate.sh, migrations/, dev seed
+  connect/            the Debezium connector config
+  airflow/            image and DAGs
   mongo/              seed.js (local copy of the ordering app's menu)
 compose.yaml          local platform, grouped into profiles
-docs/                 roadmap.md, architecture.md, labs/
+data/                 supplier spec PDFs (synthetic)
+experiments/          one folder per experiment: run.py and results.md
+docs/                 roadmap.md, architecture.md (decision records), labs/
 ```
 
 ---
@@ -213,6 +283,7 @@ on every cold start.
 
 ## Tech
 
-LangGraph · LangChain · Groq (`openai/gpt-oss-120b`) · FAISS · Jina / Voyage /
-OpenAI / sentence-transformers embeddings · FastAPI · sse-starlette ·
-MongoDB (Motor) · React 19 · pytest
+LangGraph · LangChain · Groq (gpt-oss-120b, qwen3.8-27b, gpt-oss-20b) · MCP ·
+Kafka (KRaft) · Schema Registry (Avro) · Debezium · Airflow 3 · Postgres + pgvector ·
+FAISS · Jina embeddings and reranker · FastAPI · sse-starlette · MongoDB (Motor) ·
+React 19 · pytest
