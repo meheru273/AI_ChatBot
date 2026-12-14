@@ -438,3 +438,83 @@ number instead of an error.
 **Lesson.** An unpinned dependency upgrade changed behaviour without failing a single
 test. Behaviour the system relies on, such as graceful degradation, needs a test that
 exercises the failure, not just the happy path.
+
+### DR-18: Kafka in KRaft mode, topics created on purpose, keyed by branch
+
+**Context.** Phase 1 adds the event log every later pipeline reads from.
+
+**Decision.**
+- One broker running as its own controller (KRaft). ZooKeeper is gone from Kafka
+  4, and one node is enough to learn every client-side concept.
+- Broker auto-creation is **off**. `stream.admin.topics` creates each topic with a
+  chosen partition count. Partitions cap consumer parallelism and can't be reduced
+  later, so their number should be a decision, not whatever a typo created.
+- Orders are keyed by `tenant:branch`. All of one branch's orders land in one
+  partition, so they stay in order. The alternative, `order_id`, spreads load
+  perfectly but loses per-branch ordering. A hot branch is the price; at our volume
+  it's irrelevant.
+- `orders.v1` has 6 partitions: up to 6 aggregator instances can share the work.
+- Every topic gets a `.dlq` twin. A message the consumer can't decode goes there
+  instead of blocking its partition forever.
+
+**Measured.** The `stream` profile idles at about 1.1 GB (Kafka 485 MB, Schema
+Registry 270 MB, Kafka UI 325 MB) against an estimated 1.5 GB.
+
+### DR-19: Exactly-once effect from at-least-once delivery
+
+**Context.** "Kill the consumer and restart it: no lost events and no double counts."
+
+**Options.**
+1. Kafka transactions (exactly-once semantics). They cover Kafka-to-Kafka
+   pipelines; our sink is Postgres, outside the transaction.
+2. Store offsets in Postgres alongside the aggregates. Correct, but it ties the
+   consumer to manual partition assignment on every rebalance.
+3. **Commit to Postgres first, then commit the offset; deduplicate on `order_id`
+   in the same database transaction.**
+
+**Decision.** Option 3. `processed_orders` has a primary key on
+`(tenant_id, order_id)`; one SQL statement inserts the id and, only if it was new,
+adds the order to its window. A crash between the database commit and the offset
+commit redelivers the batch, which is then ignored. It also absorbs duplicates
+that come from producer retries or a replay, which option 2 wouldn't.
+
+**Proof.**
+- Integration tests apply the same batch twice and assert nothing changes.
+- Live, a simulated week (3,712 orders) went through a hard kill mid-stream, then
+  a full rewind of the consumer group to offset 0: 3,712 redeliveries, 0 new rows,
+  and `stream.admin.verify` reconciles Kafka with Postgres exactly.
+
+**Cost.** One extra row per order, kept forever for now. A retention job can trim
+`processed_orders` once a window is older than the longest possible redelivery.
+
+**Lesson from the drill.** A hard-killed consumer stays a member of its group until
+`session.timeout.ms` (45 s) expires, so an offset reset is refused as "group not
+inactive" for that long. A clean shutdown (`consumer.close()`) leaves at once.
+
+### DR-20: Avro contracts with BACKWARD compatibility; money in pence
+
+**Decision.**
+- Every event type has an `.avsc` file in `services/stream/stream/contracts/`, and
+  its topic name ends in a major version (`orders.v1`). Compatible changes evolve
+  the schema under the registry's check. A breaking change gets a new topic.
+- Subjects are pinned to `BACKWARD`: a consumer on the new schema can read data
+  written with the old one, so consumers upgrade before producers. A new field
+  needs a default, and enums carry a default symbol, so an old reader can decode
+  a symbol added later.
+- Money is integer pence (`unit_price_pence`, `total_pence`). Floats can't represent
+  £0.10 exactly, and Avro's decimal type is awkward in every client.
+- Windows are by **event time** (`placed_at`), never arrival time, so a replay
+  produces the same windows as the original run.
+
+**Measured** (`experiments/kafka-serialisation`). Avro is 2.6× smaller than JSON
+raw, but after batch compression the gap almost disappears. Avro is kept for the
+contract, not for bytes.
+
+### DR-21: Line endings pinned for files that run in containers
+
+**Context.** With Git's `core.autocrlf=true` on Windows, `migrate.sh` was checked
+out with CRLF endings, and `sh` failed on `set -eu\r`. The compose stack silently
+stopped migrating.
+
+**Decision.** `.gitattributes` forces LF for `*.sh`, `*.sql` and everything under
+`platform/`. The fix is in the repository, so every clone gets it.
