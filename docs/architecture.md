@@ -947,3 +947,53 @@ can't edit expires by itself.
 
 **Limit.** LangSmith traces hold message text and are outside this delete. Set a
 short retention there, or turn tracing off for members, before real guests use it.
+
+### DR-38: Where a model answers, close the set of answers
+
+**Decision.** In the recall workflow the model picks matching ingredients from a
+list, and the list is part of the schema: `ingredient_id` is an enum built for that
+one call. Any other answer is impossible, not filtered.
+
+**What happened.** The first version asked for an id as free text and dropped
+ids it didn't recognise. For the real alert FSA-PRIN-30-2019 the model matched the
+right product, but wrote its *name* in the id field. The filter discarded it and
+the workflow reported "not relevant": a missed food recall, with no error
+anywhere. After the change, 20 real alerts (4 relevant), three runs each: none
+missed, no false alarms.
+
+**The rule.** Validation that silently drops a model's answer turns a format error
+into a wrong answer. Make it impossible, or make it loud.
+
+### DR-39: An approval is a row, and the worker acts on it
+
+**Decision.** The recall responder is a LangGraph workflow that stops at
+`interrupt` and writes a proposal to `agent_actions`. A person decides through the
+API or the CLI, which only *records* the decision. The worker picks it up and
+resumes the graph.
+
+**Why not resume the graph from the API.** Then a crash between "approved" and
+"dishes off sale" loses the action, and nobody knows. With the decision stored
+first, a restarted worker finds it and carries on. `UPDATE ... WHERE status =
+'pending'` makes the first decision win, whoever clicks second.
+
+**Undo.** Taking dishes off sale changes another system (Mongo), so there is no
+shared transaction. It's a saga: the action records exactly which dishes it
+changed, a failure part-way puts those back, and `approve <id> undo` does the same
+on request. A dish that was already off sale is not in the list, so undo never
+puts it on sale by mistake.
+
+**Idempotency.** The key is alert id plus modified time. The same alert twice is
+one proposal; an updated alert is a new one, which a person must see again.
+
+### DR-40: Fixed steps in code, judgement in the model
+
+**Decision.** The recall responder and the daily briefing are workflows. The
+manager copilot is an agent. The test: if we can write the steps down, we do.
+
+**Evidence** (`experiments/workflow-vs-agent/results.md`). Same briefing, same
+model, three runs each. Workflow: all nine facts every time, 911 tokens, 1 second.
+Agent: nine, eight and two facts, about 36,000 tokens, 4.5 minutes.
+
+**Checking a generated text.** The briefing's numbers are compared with the query
+results by code. A draft with an unknown number goes back to the model with the
+reason, and after two tries a plain template is sent instead.
