@@ -1,0 +1,16 @@
+{
+  "type": "record",
+  "name": "ReviewPosted",
+  "namespace": "io.banchan.reviews.v1",
+  "doc": "A customer review of a branch, optionally tied to an order.",
+  "fields": [
+    {"name": "review_id", "type": {"type": "string", "logicalType": "uuid"}},
+    {"name": "tenant_id", "type": "string"},
+    {"name": "branch_id", "type": {"type": "string", "logicalType": "uuid"}},
+    {"name": "order_id", "type": ["null", {"type": "string", "logicalType": "uuid"}],
+     "default": null},
+    {"name": "posted_at", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "rating", "type": "int", "doc": "1 to 5."},
+    {"name": "text", "type": "string"}
+  ]
+}

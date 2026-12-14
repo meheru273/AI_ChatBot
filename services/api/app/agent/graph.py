@@ -19,14 +19,16 @@ from functools import lru_cache
 from langchain_core.messages import SystemMessage
 from langgraph.graph import START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
-from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.prebuilt import tools_condition
 from langgraph.prebuilt.tool_node import ToolInvocationError
 
 from app.agent.llm import get_llm
 from app.agent.prompts import get_system_prompt
 from app.agent.state import AgentState
 from app.config import get_settings
-from app.tools import get_tools
+from app.metrics import MetricsCallback
+from app.security.guard import guarded_tool_node
+from app.tools import Role, core_tools, tools_for
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +36,14 @@ logger = logging.getLogger(__name__)
 # `<function=name{...}</function>` syntax instead of the JSON the parser
 # expects. The arguments are usually correct — only the wrapper is wrong — and
 # it happens intermittently, so resampling almost always fixes it.
-TOOL_FORMAT_ERROR_MARKERS = ("tool_use_failed", "failed to call a function")
+# Other phrasings of the same fault: a garbled tool name, and output Groq can't
+# parse at all.
+TOOL_FORMAT_ERROR_MARKERS = (
+    "tool_use_failed",
+    "failed to call a function",
+    "tool call validation failed",
+    "parsing failed",
+)
 TOOL_CALL_RETRIES = 2
 
 
@@ -66,16 +75,31 @@ def is_tool_format_error(exc: Exception) -> bool:
 
 
 @lru_cache
-def build_agent_graph() -> CompiledStateGraph:
-    """Compile the agent graph. Cached — compilation is not free."""
-    tools = list(get_tools())
-    llm_with_tools = get_llm().bind_tools(tools)
-    system_message = SystemMessage(content=get_system_prompt())
+def build_agent_graph(role: Role = "customer", model=None) -> CompiledStateGraph:
+    """Compile the agent graph for a role. Cached: compilation is not free.
+    `model` defaults to the fallback chain; the evals pass a recorded one.
+
+    The model is bound to the role's core tools plus any it has loaded through
+    `find_tools` (DR-29). The ToolNode holds everything the role may call, so
+    a tool loaded mid-task can run; a tool outside the role can't, even if the
+    model names it.
+    """
+    core = list(core_tools(role))
+    by_name = {t.name: t for t in tools_for(role)}
+    model = model or get_llm()
+    prompt = get_system_prompt(role)
+
+    @lru_cache(maxsize=32)
+    def bound(loaded: tuple[str, ...]):
+        extra = [by_name[name] for name in loaded if name in by_name]
+        return model.bind_tools(core + extra)
 
     async def agent_node(state: AgentState) -> dict:
         # The system prompt is prepended per call rather than stored in state,
         # so it cannot be duplicated by history or truncated away.
-        messages = [system_message, *state["messages"]]
+        system = "\n\n".join(filter(None, [prompt, state.get("memory")]))
+        messages = [SystemMessage(system), *state["messages"]]
+        llm_with_tools = bound(tuple(state.get("loaded_tools") or ()))
 
         for attempt in range(TOOL_CALL_RETRIES + 1):
             try:
@@ -96,13 +120,15 @@ def build_agent_graph() -> CompiledStateGraph:
 
     builder = StateGraph(AgentState)
     builder.add_node("agent", agent_node)
-    builder.add_node("tools", ToolNode(tools, handle_tool_errors=handle_tool_error))
+    builder.add_node(
+        "tools", guarded_tool_node(list(by_name.values()), role, handle_tool_error)
+    )
 
     builder.add_edge(START, "agent")
     builder.add_conditional_edges("agent", tools_condition)
     builder.add_edge("tools", "agent")
 
-    logger.info("Agent graph compiled with %d tools", len(tools))
+    logger.info("%s graph: %d core tools of %d", role, len(core), len(by_name))
     return builder.compile()
 
 
@@ -112,4 +138,7 @@ def get_run_config() -> dict:
     `recursion_limit` caps the agent↔tools loop. Each pass costs two steps, so
     the limit is doubled and padded to leave room for the final answer.
     """
-    return {"recursion_limit": get_settings().max_tool_iterations * 2 + 2}
+    return {
+        "recursion_limit": get_settings().max_tool_iterations * 2 + 2,
+        "callbacks": [MetricsCallback()],
+    }

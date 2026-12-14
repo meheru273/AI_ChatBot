@@ -1,6 +1,6 @@
 """Tests for the agent's tools.
 
-The menu tools are the safety-critical ones: an allergen filter that silently
+The menu tool is the safety-critical one: an allergen filter that silently
 does the wrong thing is worse than one that fails loudly.
 """
 
@@ -8,14 +8,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.db.models import Dietary, MenuItem, Restaurant
-from app.tools.menu import (
-    VALID_ALLERGENS,
-    FilterMenuTool,
-    ListCategoriesTool,
-    RestaurantInfoTool,
-    SearchMenuTool,
-)
+from app.db.models import Category, Dietary, MenuItem, Restaurant
+from app.tools.menu import PAGE_SIZE, VALID_ALLERGENS, FindDishesTool, RestaurantInfoTool
 
 
 def make_item(name: str, price: float, allergens: list[str] | None = None, **kwargs):
@@ -38,20 +32,10 @@ class FakeRepo:
         self.items = items if items is not None else []
         self.categories = categories or []
         self.restaurant = restaurant
-        self.filter_kwargs = None
-        self.search_term = None
-        self.category_arg = None
+        self.find_kwargs = None
 
-    async def search_by_name(self, term, limit=20):
-        self.search_term = term
-        return self.items
-
-    async def filter_items(self, **kwargs):
-        self.filter_kwargs = kwargs
-        return self.items
-
-    async def list_by_category(self, category, limit=50):
-        self.category_arg = category
+    async def find_items(self, **kwargs):
+        self.find_kwargs = kwargs
         return self.items
 
     async def list_categories(self):
@@ -70,162 +54,117 @@ def patch_repo(monkeypatch):
     return _install
 
 
-# --------------------------------------------------------------------------
-# search_menu
-# --------------------------------------------------------------------------
-
-
-async def test_search_menu_reports_price_and_allergens(patch_repo):
-    patch_repo(FakeRepo(items=[make_item("Bibimbap", 9.5, ["eggs", "sesame"])]))
-
-    result = await SearchMenuTool().arun({"query": "bibimbap"})
-
-    assert "Bibimbap" in result
-    assert "£9.50" in result
-    assert "eggs" in result and "sesame" in result
-
-
-async def test_search_menu_with_no_match_suggests_a_next_step(patch_repo):
-    patch_repo(FakeRepo(items=[]))
-
-    result = await SearchMenuTool().arun({"query": "sushi"})
-
-    assert "No dish matching" in result
-    assert "list_menu_categories" in result
-
-
-async def test_search_menu_flags_unavailable_items(patch_repo):
-    patch_repo(FakeRepo(items=[make_item("Mandu", 4.5, isAvailable=False)]))
-
-    assert "currently unavailable" in await SearchMenuTool().arun({"query": "mandu"})
+async def find(**args) -> str:
+    return await FindDishesTool().arun(args)
 
 
 # --------------------------------------------------------------------------
-# filter_menu — allergen safety
+# find_dishes
 # --------------------------------------------------------------------------
 
 
-async def test_filter_menu_passes_allergen_exclusions_to_the_repository(patch_repo):
+async def test_reports_price_dietary_labels_and_allergens(patch_repo):
+    vegan = Dietary(isVegan=True, isVegetarian=True)
+    patch_repo(
+        FakeRepo(items=[make_item("Bibimbap", 9.5, ["eggs", "sesame"], dietary=vegan)])
+    )
+
+    result = await find(query="bibimbap")
+
+    assert "Bibimbap — £9.50" in result
+    assert "contains eggs, sesame" in result
+    assert "vegan" in result.lower()
+
+
+async def test_combines_name_category_and_filters_in_one_query(patch_repo):
     repo = patch_repo(FakeRepo(items=[make_item("Kimchi", 2.5)]))
 
-    await FilterMenuTool().arun({"exclude_allergens": ["sesame", "gluten"]})
+    await find(query="kim", category="Sides", vegan=True, max_price=6.0)
 
-    assert repo.filter_kwargs["exclude_allergens"] == ["sesame", "gluten"]
-
-
-async def test_filter_menu_normalises_allergen_casing(patch_repo):
-    repo = patch_repo(FakeRepo(items=[]))
-
-    await FilterMenuTool().arun({"exclude_allergens": ["  SESAME ", "Gluten"]})
-
-    assert repo.filter_kwargs["exclude_allergens"] == ["sesame", "gluten"]
+    assert repo.find_kwargs == {
+        "query": "kim",
+        "category": "Sides",
+        "vegan": True,
+        "max_price": 6.0,
+    }
 
 
-async def test_filter_menu_refuses_an_unrecognised_allergen(patch_repo):
-    """Silently dropping an unknown allergen would return dishes containing it."""
-    repo = patch_repo(FakeRepo(items=[make_item("Kimchi", 2.5)]))
+async def test_no_arguments_lists_the_categories(patch_repo):
+    cats = [Category(_id="1", name="Rice Bowls"), Category(_id="2", name="Sides")]
+    repo = patch_repo(FakeRepo(categories=cats))
 
-    result = await FilterMenuTool().arun({"exclude_allergens": ["shellfish"]})
+    result = await find()
 
-    assert "unrecognised allergen" in result
-    assert "shellfish" in result
-    assert repo.filter_kwargs is None, "must not query with an unknown allergen"
+    assert "Rice Bowls" in result and "Sides" in result
+    assert repo.find_kwargs is None
 
 
-async def test_filter_menu_lists_the_valid_allergens_when_rejecting(patch_repo):
+async def test_no_match_says_how_to_widen_the_search(patch_repo):
     patch_repo(FakeRepo(items=[]))
-
-    result = await FilterMenuTool().arun({"exclude_allergens": ["dairy"]})
-
-    assert "milk" in result  # the correct term for the one they meant
-    assert "phone the restaurant" in result
-
-
-async def test_filter_menu_warns_about_cross_contamination(patch_repo):
-    patch_repo(FakeRepo(items=[make_item("Kimchi", 2.5)]))
-
-    result = await FilterMenuTool().arun({"exclude_allergens": ["nuts"]})
-
-    assert "traces" in result
-    assert "phone" in result
-
-
-async def test_cross_contamination_warning_is_omitted_when_nothing_matched(patch_repo):
-    patch_repo(FakeRepo(items=[]))
-
-    result = await FilterMenuTool().arun({"exclude_allergens": ["nuts"]})
-
+    result = await find(query="sushi")
     assert "No dishes match" in result
-    assert "traces" not in result
+    assert "relaxing one filter" in result
+
+
+async def test_flags_unavailable_dishes(patch_repo):
+    patch_repo(FakeRepo(items=[make_item("Mandu", 6.0, isAvailable=False)]))
+    assert "unavailable today" in await find(query="mandu")
+
+
+async def test_full_detail_adds_descriptions(patch_repo):
+    item = make_item("Japchae", 8.0, description="Glass noodles with vegetables")
+    patch_repo(FakeRepo(items=[item]))
+
+    assert "Glass noodles" not in await find(query="japchae")
+    assert "Glass noodles" in await find(query="japchae", detail="full")
+
+
+async def test_long_results_are_paged_with_a_next_offset(patch_repo):
+    items = [make_item(f"Dish {i}", 5.0 + i) for i in range(PAGE_SIZE + 3)]
+    patch_repo(FakeRepo(items=items))
+
+    first = await find(max_price=50.0)
+    second = await find(max_price=50.0, offset=PAGE_SIZE)
+
+    assert "Dish 0" in first and f"Dish {PAGE_SIZE}" not in first
+    assert f"offset={PAGE_SIZE}" in first
+    assert f"Dish {PAGE_SIZE}" in second and "more" not in second
+
+
+async def test_passes_normalised_allergens_to_the_repository(patch_repo):
+    repo = patch_repo(FakeRepo(items=[make_item("Kimchi", 2.5)]))
+
+    await find(exclude_allergens=["  SESAME ", "Gluten"])
+
+    assert repo.find_kwargs["exclude_allergens"] == ["sesame", "gluten"]
+
+
+async def test_refuses_an_unrecognised_allergen_and_lists_the_valid_ones(patch_repo):
+    repo = patch_repo(FakeRepo(items=[make_item("Kimchi", 2.5)]))
+
+    result = await find(exclude_allergens=["shellfish"])
+
+    # Never silently dropped: that would return dishes containing it.
+    assert repo.find_kwargs is None
+    assert "Unrecognised allergen" in result
+    assert "crustaceans" in result and "phone the restaurant" in result
+
+
+async def test_warns_about_cross_contamination_on_allergen_queries(patch_repo):
+    patch_repo(FakeRepo(items=[make_item("Kimchi", 2.5)]))
+    assert "traces cannot be guaranteed" in await find(exclude_allergens=["nuts"])
 
 
 async def test_valid_allergens_match_the_uk_regulated_fourteen():
     assert len(VALID_ALLERGENS) == 14
-    for expected in ("gluten", "peanuts", "sesame", "sulphites", "molluscs"):
-        assert expected in VALID_ALLERGENS
-
-
-# --------------------------------------------------------------------------
-# filter_menu — dietary and price
-# --------------------------------------------------------------------------
-
-
-async def test_filter_menu_forwards_dietary_flags(patch_repo):
-    repo = patch_repo(FakeRepo(items=[]))
-
-    await FilterMenuTool().arun({"vegan": True, "halal": False})
-
-    assert repo.filter_kwargs["vegan"] is True
-    assert repo.filter_kwargs["halal"] is False
-
-
-async def test_filter_menu_forwards_a_price_ceiling(patch_repo):
-    repo = patch_repo(FakeRepo(items=[make_item("Kimchi", 2.5)]))
-
-    result = await FilterMenuTool().arun({"max_price": 6.0})
-
-    assert repo.filter_kwargs["max_price"] == 6.0
-    assert "under £6.00" in result
-
-
-async def test_filter_menu_describes_combined_criteria(patch_repo):
-    patch_repo(FakeRepo(items=[]))
-
-    result = await FilterMenuTool().arun({"vegan": True, "max_price": 5.0})
-
-    assert "vegan" in result
-    assert "under £5.00" in result
-
-
-# --------------------------------------------------------------------------
-# list_menu_categories and get_restaurant_info
-# --------------------------------------------------------------------------
-
-
-async def test_list_categories_without_argument_lists_category_names(patch_repo):
-    from app.db.models import Category
-
-    patch_repo(
-        FakeRepo(
-            categories=[
-                Category(_id="1", name="Rice Bowls"),
-                Category(_id="2", name="Sides"),
-            ]
-        )
+    assert {"celery", "crustaceans", "molluscs", "lupin", "sulphites"} <= set(
+        VALID_ALLERGENS
     )
 
-    result = await ListCategoriesTool().arun({})
 
-    assert "Rice Bowls" in result and "Sides" in result
-
-
-async def test_list_categories_with_argument_lists_the_dishes(patch_repo):
-    repo = patch_repo(FakeRepo(items=[make_item("Gimbap", 4.5)]))
-
-    result = await ListCategoriesTool().arun({"category": "Sides"})
-
-    assert repo.category_arg == "Sides"
-    assert "Gimbap" in result
+# --------------------------------------------------------------------------
+# get_restaurant_info
+# --------------------------------------------------------------------------
 
 
 async def test_restaurant_info_reports_hours_and_delivery_terms(patch_repo):
@@ -264,9 +203,11 @@ async def test_restaurant_info_handles_a_missing_record(patch_repo):
 
 
 async def test_knowledge_tool_returns_passages_with_sources(monkeypatch, vector_store):
+    from app.rag.retrievers.faiss import FaissRetriever
     from app.tools.knowledge import SearchKnowledgeTool
 
-    monkeypatch.setattr("app.tools.knowledge.get_vector_store", lambda: vector_store)
+    retriever = FaissRetriever(vector_store)
+    monkeypatch.setattr("app.tools.knowledge.get_retriever", lambda: retriever)
 
     result = await SearchKnowledgeTool().arun({"query": "what is gochujang"})
 
@@ -277,13 +218,13 @@ async def test_knowledge_tool_returns_passages_with_sources(monkeypatch, vector_
 async def test_knowledge_tool_degrades_when_no_index_is_built(monkeypatch):
     from app.tools.knowledge import SearchKnowledgeTool
 
-    monkeypatch.setattr("app.tools.knowledge.get_vector_store", lambda: None)
+    monkeypatch.setattr("app.tools.knowledge.get_retriever", lambda: None)
 
     result = await SearchKnowledgeTool().arun({"query": "anything"})
 
     assert "not built" in result
     # Points the model at the tools that still work.
-    assert "search_menu" in result
+    assert "find_dishes" in result
 
 
 # --------------------------------------------------------------------------
@@ -291,25 +232,41 @@ async def test_knowledge_tool_degrades_when_no_index_is_built(monkeypatch):
 # --------------------------------------------------------------------------
 
 
-def test_registry_exposes_every_expected_tool():
+def test_concierge_sees_exactly_five_tools():
     from app.tools import get_tool_names
 
-    names = get_tool_names()
-    for expected in (
-        "search_menu",
-        "filter_menu",
-        "list_menu_categories",
+    assert get_tool_names() == [
+        "find_dishes",
         "get_restaurant_info",
         "search_knowledge",
-    ):
-        assert expected in names
+        "web_search",
+        "read_webpage",
+    ]
 
 
-def test_registry_tool_names_are_unique():
-    from app.tools import get_tool_names
+def test_customers_never_hold_sales_or_ordering_tools():
+    from app.tools import tools_for
 
-    names = get_tool_names()
-    assert len(names) == len(set(names))
+    names = {t.name for t in tools_for("customer")}
+    assert not names & {"sales_report", "check_stock", "create_purchase_order"}
+
+
+def test_manager_starts_small_and_can_discover_the_rest():
+    from app.tools import core_tools, discoverable_tools
+
+    core = [t.name for t in core_tools("manager")]
+    assert core == ["search_knowledge", "read_skill", "find_tools"]
+    assert {"sales_report", "check_stock", "create_purchase_order"} <= {
+        t.name for t in discoverable_tools("manager")
+    }
+
+
+def test_tool_names_are_unique_within_every_role():
+    from app.tools import tools_for
+
+    for role in ("customer", "member", "staff", "manager"):
+        names = [t.name for t in tools_for(role)]
+        assert len(names) == len(set(names)), role
 
 
 def test_system_prompt_documents_only_real_tools():

@@ -1,0 +1,19 @@
+{
+  "type": "record",
+  "name": "FsaAlert",
+  "namespace": "io.banchan.alerts.v1",
+  "doc": "A UK Food Standards Agency alert (OGL v3). Keyed by alert_id; an update to an alert is a new message with a later `modified`.",
+  "fields": [
+    {"name": "alert_id", "type": "string", "doc": "FSA notation, e.g. FSA-AA-56-2026."},
+    {"name": "alert_type", "type": "string",
+     "doc": "AA = allergy alert, PRIN = product recall, FAFA = food alert for action."},
+    {"name": "title", "type": "string"},
+    {"name": "created", "type": "string", "doc": "Publication date, YYYY-MM-DD."},
+    {"name": "modified", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "business", "type": ["null", "string"], "default": null},
+    {"name": "allergens", "type": {"type": "array", "items": "string"}, "default": []},
+    {"name": "products", "type": {"type": "array", "items": "string"}, "default": []},
+    {"name": "risk_statement", "type": ["null", "string"], "default": null},
+    {"name": "url", "type": ["null", "string"], "default": null}
+  ]
+}

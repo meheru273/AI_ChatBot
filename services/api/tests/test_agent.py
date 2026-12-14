@@ -18,7 +18,7 @@ from app.agent.graph import (
 GROQ_TOOL_ERROR = (
     "Failed to call a function. Please adjust your prompt. See "
     "'failed_generation' for more details. code='tool_use_failed' "
-    "failed_generation='<function=search_menu{\"query\": \"bibimbap\"}</function>'"
+    'failed_generation=\'<function=search_menu{"query": "bibimbap"}</function>\''
 )
 
 
@@ -29,6 +29,8 @@ GROQ_TOOL_ERROR = (
         "tool_use_failed",
         "Failed to call a function.",
         "FAILED TO CALL A FUNCTION",
+        "tool call validation failed: attempted to call tool 'find_d'",
+        "Parsing failed. The model generated output that could not be parsed.",
     ],
 )
 def test_recognises_groq_malformed_tool_call(message):
@@ -82,7 +84,8 @@ def agent_node(monkeypatch):
                 return llm
 
         monkeypatch.setattr(graph_module, "get_llm", lambda: Bindable())
-        monkeypatch.setattr(graph_module, "get_tools", lambda: ())
+        monkeypatch.setattr(graph_module, "core_tools", lambda role: ())
+        monkeypatch.setattr(graph_module, "tools_for", lambda role: ())
         graph_module.build_agent_graph.cache_clear()
 
         compiled = graph_module.build_agent_graph()
@@ -181,7 +184,8 @@ async def test_tool_outage_becomes_a_message_not_a_crash(monkeypatch):
             return llm
 
     monkeypatch.setattr(graph_module, "get_llm", lambda: Bindable())
-    monkeypatch.setattr(graph_module, "get_tools", lambda: (search_menu,))
+    monkeypatch.setattr(graph_module, "core_tools", lambda role: (search_menu,))
+    monkeypatch.setattr(graph_module, "tools_for", lambda role: (search_menu,))
     graph_module.build_agent_graph.cache_clear()
     try:
         result = await graph_module.build_agent_graph().ainvoke({"messages": []})

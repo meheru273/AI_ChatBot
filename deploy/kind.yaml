@@ -1,0 +1,8 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: banchan
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # The API at localhost:8001; 8000 stays free for one run from source.
+      - { containerPort: 30080, hostPort: 8001, listenAddress: 127.0.0.1 }

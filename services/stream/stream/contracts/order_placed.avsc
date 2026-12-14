@@ -1,0 +1,30 @@
+{
+  "type": "record",
+  "name": "OrderPlaced",
+  "namespace": "io.banchan.orders.v1",
+  "doc": "A customer order, emitted once when it is placed. Money is in integer pence.",
+  "fields": [
+    {"name": "order_id", "type": {"type": "string", "logicalType": "uuid"},
+     "doc": "Globally unique. Consumers deduplicate on it."},
+    {"name": "tenant_id", "type": "string"},
+    {"name": "branch_id", "type": {"type": "string", "logicalType": "uuid"}},
+    {"name": "placed_at", "type": {"type": "long", "logicalType": "timestamp-millis"},
+     "doc": "Event time. Windows are computed from this, never from arrival time."},
+    {"name": "channel", "type": {
+      "type": "enum", "name": "Channel",
+      "symbols": ["walk_in", "collection", "delivery"],
+      "default": "walk_in",
+      "doc": "The default lets an old reader decode a symbol added later."
+    }},
+    {"name": "items", "type": {"type": "array", "items": {
+      "type": "record", "name": "OrderLine",
+      "fields": [
+        {"name": "menu_item_id", "type": "string"},
+        {"name": "name", "type": "string"},
+        {"name": "quantity", "type": "int"},
+        {"name": "unit_price_pence", "type": "long"}
+      ]
+    }}},
+    {"name": "total_pence", "type": "long"}
+  ]
+}

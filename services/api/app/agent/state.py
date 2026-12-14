@@ -9,6 +9,10 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langgraph.graph.message import add_messages
 
 
+def _union(current: list[str] | None, new: list[str] | None) -> list[str]:
+    return list(dict.fromkeys([*(current or []), *(new or [])]))
+
+
 class AgentState(TypedDict):
     """Graph state.
 
@@ -17,6 +21,10 @@ class AgentState(TypedDict):
     """
 
     messages: Annotated[list[BaseMessage], add_messages]
+    # Tools loaded mid-task through find_tools, bound from the next model call.
+    loaded_tools: Annotated[list[str], _union]
+    # What we remember about the guest, added to the system prompt (phase 6).
+    memory: str
 
 
 def to_langchain_messages(history: Iterable[Any]) -> list[BaseMessage]:

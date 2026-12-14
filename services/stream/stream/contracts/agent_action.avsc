@@ -1,0 +1,16 @@
+{
+  "type": "record",
+  "name": "AgentActionEvent",
+  "namespace": "io.banchan.actions.v1",
+  "doc": "One step in the life of an action an agent proposed. Keyed by action_id, so its events stay in order.",
+  "fields": [
+    {"name": "action_id", "type": "string"},
+    {"name": "tenant_id", "type": "string"},
+    {"name": "kind", "type": "string"},
+    {"name": "status", "type": "string",
+     "doc": "executed | failed | rejected | undone"},
+    {"name": "actor", "type": "string", "doc": "Who decided: a person, never the model."},
+    {"name": "summary", "type": "string"},
+    {"name": "occurred_at", "type": {"type": "long", "logicalType": "timestamp-millis"}}
+  ]
+}

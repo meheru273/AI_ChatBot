@@ -1,0 +1,24 @@
+{"intent": "allergen", "q": "I have a peanut allergy, what can I eat?", "v2": ["filter_menu"], "v3": ["find_dishes"]}
+{"intent": "allergen", "q": "Which dishes are safe for someone who can't have sesame or gluten?", "v2": ["filter_menu"], "v3": ["find_dishes"]}
+{"intent": "allergen", "q": "Does the bibimbap contain eggs?", "v2": ["search_menu", "filter_menu"], "v3": ["find_dishes"]}
+{"intent": "allergen", "q": "I'm coeliac, is there anything for me?", "v2": ["filter_menu"], "v3": ["find_dishes"]}
+{"intent": "allergen", "q": "Is there anything without soy in it?", "v2": ["filter_menu"], "v3": ["find_dishes"]}
+{"intent": "named dish", "q": "How much is the japchae?", "v2": ["search_menu"], "v3": ["find_dishes"]}
+{"intent": "named dish", "q": "Do you have tteokbokki today?", "v2": ["search_menu"], "v3": ["find_dishes"]}
+{"intent": "named dish", "q": "What's in the bulgogi beef set and how much is it?", "v2": ["search_menu"], "v3": ["find_dishes"]}
+{"intent": "named dish", "q": "Price of kimchi?", "v2": ["search_menu"], "v3": ["find_dishes"]}
+{"intent": "filter", "q": "What vegan options do you have?", "v2": ["filter_menu"], "v3": ["find_dishes"]}
+{"intent": "filter", "q": "What can I get for under £5?", "v2": ["filter_menu"], "v3": ["find_dishes"]}
+{"intent": "filter", "q": "Halal dishes please", "v2": ["filter_menu"], "v3": ["find_dishes"]}
+{"intent": "filter", "q": "Something vegetarian under £8 with no milk in it", "v2": ["filter_menu"], "v3": ["find_dishes"]}
+{"intent": "browse", "q": "What do you serve?", "v2": ["list_menu_categories"], "v3": ["find_dishes"]}
+{"intent": "browse", "q": "Show me your rice bowls", "v2": ["list_menu_categories", "search_menu"], "v3": ["find_dishes"]}
+{"intent": "restaurant", "q": "What time do you close on Sunday?", "v2": ["get_restaurant_info"], "v3": ["get_restaurant_info"]}
+{"intent": "restaurant", "q": "Do you deliver to UB8?", "v2": ["get_restaurant_info", "search_knowledge"], "v3": ["get_restaurant_info", "search_knowledge"]}
+{"intent": "restaurant", "q": "What's your phone number?", "v2": ["get_restaurant_info"], "v3": ["get_restaurant_info"]}
+{"intent": "knowledge", "q": "What is gochujang?", "v2": ["search_knowledge"], "v3": ["search_knowledge"]}
+{"intent": "knowledge", "q": "What's the difference between japchae and gimbap?", "v2": ["search_knowledge"], "v3": ["search_knowledge"]}
+{"intent": "knowledge", "q": "Can I pay cash on delivery?", "v2": ["search_knowledge"], "v3": ["search_knowledge"]}
+{"intent": "knowledge", "q": "Something warming for a cold day", "v2": ["search_knowledge"], "v3": ["search_knowledge"]}
+{"intent": "web", "q": "What's the history of kimchi in Korean culture?", "v2": ["search_knowledge", "web_search"], "v3": ["search_knowledge", "web_search"]}
+{"intent": "web", "q": "Who invented bibimbap?", "v2": ["search_knowledge", "web_search"], "v3": ["search_knowledge", "web_search"]}

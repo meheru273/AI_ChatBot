@@ -1,0 +1,39 @@
+# Runs before every install and upgrade, and the new version only rolls out if
+# it succeeds: schema, menu, topics, then the knowledge base. Every step is safe
+# to repeat.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: setup
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      initContainers:
+        - name: migrate
+          image: "{{ .Values.image.migrate }}:{{ .Values.image.tag }}"
+          env:
+            - { name: PGHOST, value: {{ .Values.postgres.host }} }
+            - { name: PGUSER, value: banchan }
+            - { name: PGDATABASE, value: banchan }
+            - { name: PGPASSWORD, value: {{ .Values.postgres.ownerPassword | quote }} }
+            - { name: APP_DB_PASSWORD, value: {{ .Values.postgres.appPassword | quote }} }
+        - name: seed-menu
+          image: "{{ .Values.image.seedMenu }}:{{ .Values.image.tag }}"
+          args: [{{ .Values.mongoUri | replace "/?" "/menu?" | quote }}]
+        - name: topics
+          image: "{{ .Values.image.app }}:{{ .Values.image.tag }}"
+          command: [python, -m, stream.admin.topics]
+          {{- include "banchan.env" . | nindent 10 }}
+          {{- include "banchan.locked" . | nindent 10 }}
+      containers:
+        - name: knowledge
+          image: "{{ .Values.image.app }}:{{ .Values.image.tag }}"
+          command: [python, -m, stream.ingest.knowledge, data/knowledge, banchan]
+          {{- include "banchan.env" . | nindent 10 }}
+          {{- include "banchan.locked" . | nindent 10 }}

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: banchan-data
+description: >-
+  Postgres, Mongo, Kafka and the schema registry, one small pod each. Stand-ins
+  for managed services: for a local cluster, not for data you would miss.
+version: 0.1.0

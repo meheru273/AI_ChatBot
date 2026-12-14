@@ -80,3 +80,26 @@ def test_cannot_move_a_row_to_another_tenant(conn):
     as_tenant(conn, "banchan")
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         conn.execute("UPDATE branches SET tenant_id = 'seoulbird'")
+
+
+def test_every_tenant_table_has_forced_rls_and_a_policy(conn):
+    """A new table with tenant_id but no policy would be readable by every tenant.
+
+    Default privileges grant app_user access to every new table automatically,
+    so forgetting the policy is the dangerous mistake. This catches it for any
+    table any future migration adds.
+    """
+    rows = conn.execute(
+        """
+        SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity,
+               EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid)
+        FROM pg_class c
+        JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id'
+        WHERE c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace
+        """
+    ).fetchall()
+    assert rows, "expected tenant-owned tables"
+    unprotected = [
+        name for name, rls, forced, policy in rows if not (rls and forced and policy)
+    ]
+    assert unprotected == []

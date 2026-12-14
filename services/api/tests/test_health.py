@@ -23,7 +23,7 @@ async def test_health_reports_subsystems_without_raising(client):
     assert body["status"] in {"healthy", "degraded"}
     assert body["mongo_connected"] is False
     assert isinstance(body["index_loaded"], bool)
-    assert "search_menu" in body["tools"]
+    assert "find_dishes" in body["tools"]
 
 
 async def test_health_reports_the_loaded_index(client, monkeypatch, vector_store):

@@ -19,7 +19,10 @@ services:
     # The index is built at deploy time, not on first request: embedding the
     # corpus takes seconds and must not sit in the user's latency path.
     buildCommand: pip install uv && uv sync --locked --no-dev && uv run --no-sync python -m scripts.build_index
-    startCommand: uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # Render's proxy is the only way in, so its X-Forwarded-For is believed;
+    # otherwise every visitor would share one rate limit. A visitor who forges the
+    # header can dodge the limit, which is the lesser problem on a demo.
+    startCommand: uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips '*'
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
@@ -52,6 +55,13 @@ services:
       # ---- Retrieval ----
       - key: RETRIEVAL_TOP_K
         value: "4"
+      # The deploy has no Postgres, so it keeps the v2 FAISS index (DR-25).
+      - key: RETRIEVER
+        value: faiss
+      - key: MEMORY_ENABLED
+        value: "false"
+      - key: AUDIT_ENABLED
+        value: "false"
 
       # ---- CORS ----
       # Set to the deployed Vercel origin, e.g.

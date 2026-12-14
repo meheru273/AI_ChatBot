@@ -20,6 +20,9 @@ class ChatRequest(BaseModel):
     """
 
     messages: list[Message] = Field(min_length=1)
+    # Groups a signed-in guest's messages into one conversation, for memory.
+    # Who the guest is comes from the access token, never from the body.
+    thread_id: str | None = Field(default=None, max_length=64, pattern=r"^[\w-]+$")
 
     def last_user_message(self) -> str | None:
         for message in reversed(self.messages):
@@ -38,5 +41,6 @@ class HealthResponse(BaseModel):
     index_loaded: bool
     index_chunks: int | None = None
     embedding_provider: str | None = None
+    retriever: str | None = None
     model: str
     tools: list[str]

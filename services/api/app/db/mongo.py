@@ -12,6 +12,7 @@ import logging
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 
 from app.config import get_settings
+from app.tenancy import current_tenant
 
 logger = logging.getLogger(__name__)
 
@@ -56,3 +57,19 @@ def get_database() -> AsyncIOMotorDatabase:
     if _client is None:
         raise RuntimeError("MongoDB is not initialised; call init_mongo() first")
     return _client[get_settings().mongo_db]
+
+
+class NoMenuError(Exception):
+    """This tenant's menu lives in another system we aren't connected to."""
+
+
+def tenant_menu() -> AsyncIOMotorDatabase:
+    """The menu database, only for the tenant it belongs to.
+
+    Mongo has no row-level security, and this database is one restaurant's
+    ordering app. So the check is here, and every tenant-facing read or write
+    of the menu goes through it.
+    """
+    if current_tenant() != get_settings().mongo_tenant:
+        raise NoMenuError(f"no menu connected for {current_tenant()}")
+    return get_database()

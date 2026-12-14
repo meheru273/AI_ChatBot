@@ -165,9 +165,7 @@ async def test_reader_rejects_anything_that_is_not_http(fake_http, bad_url):
 
 async def test_reader_truncates_a_long_page(fake_http):
     calls, state = fake_http
-    state["response"] = FakeResponse(
-        {"data": {"title": "Big", "content": "y" * 50_000}}
-    )
+    state["response"] = FakeResponse({"data": {"title": "Big", "content": "y" * 50_000}})
 
     result = await ReadWebPageTool().arun({"url": "https://example.com/big"})
 
@@ -232,17 +230,19 @@ def test_web_tools_are_omitted_without_a_key(monkeypatch):
     """Better unregistered than registered-and-broken: the model should not be
     offered a capability that cannot work."""
     from app.config import get_settings
-    from app.tools import get_tools
+    from app.tools import core_tools, get_tools, registry
 
     settings = get_settings()
     monkeypatch.setattr(settings, "jina_api_key", None)
-    get_tools.cache_clear()
+    registry.cache_clear()
+    core_tools.cache_clear()
     try:
         names = [t.name for t in get_tools()]
         assert "web_search" not in names
-        assert "search_menu" in names, "restaurant tools must remain"
+        assert "find_dishes" in names, "restaurant tools must remain"
     finally:
-        get_tools.cache_clear()
+        registry.cache_clear()
+        core_tools.cache_clear()
 
 
 def test_prompt_warns_that_web_content_is_untrusted():

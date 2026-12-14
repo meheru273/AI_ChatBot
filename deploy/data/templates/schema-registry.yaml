@@ -1,0 +1,42 @@
+# Keeps its schemas in a Kafka topic, so it needs no volume of its own.
+apiVersion: v1
+kind: Service
+metadata: { name: schema-registry }
+spec:
+  selector: { app: schema-registry }
+  ports: [{ port: 8081 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: schema-registry }
+spec:
+  # Two registries with one host name can't agree on a leader, so a rolling
+  # update would wait for the new one for ever.
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: schema-registry } }
+  template:
+    metadata: { labels: { app: schema-registry } }
+    spec:
+      enableServiceLinks: false   # SCHEMA_REGISTRY_PORT would be read as config
+      initContainers:
+        # It exits if Kafka is down, and Kubernetes then waits longer and longer
+        # between restarts. Waiting here is faster.
+        - name: wait-for-kafka
+          image: confluentinc/cp-schema-registry:8.4.1
+          command: [ub, kafka-ready, -b, "kafka:19092", "1", "600"]
+      containers:
+        - name: schema-registry
+          image: confluentinc/cp-schema-registry:8.4.1
+          env:
+            - { name: SCHEMA_REGISTRY_HOST_NAME, value: schema-registry }
+            - { name: SCHEMA_REGISTRY_LISTENERS, value: "http://0.0.0.0:8081" }
+            - { name: SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS, value: "kafka:19092" }
+            - { name: SCHEMA_REGISTRY_HEAP_OPTS, value: "-Xms128m -Xmx256m" }
+          ports: [{ containerPort: 8081 }]
+          readinessProbe:
+            httpGet: { path: /subjects, port: 8081 }
+            periodSeconds: 5
+            failureThreshold: 30
+          resources:
+            requests: { cpu: 50m, memory: 256Mi }
+            limits: { memory: 512Mi }

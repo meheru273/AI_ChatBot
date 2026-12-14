@@ -1,0 +1,116 @@
+[
+ {
+  "variant": "v3",
+  "intent": "restaurant",
+  "q": "What time do you close on Sunday?",
+  "v2": [
+   "get_restaurant_info"
+  ],
+  "v3": [
+   "get_restaurant_info"
+  ],
+  "called": [
+   "get_restaurant_info"
+  ],
+  "ok": true,
+  "tokens": 1824
+ },
+ {
+  "variant": "v3",
+  "intent": "restaurant",
+  "q": "Do you deliver to UB8?",
+  "v2": [
+   "get_restaurant_info",
+   "search_knowledge"
+  ],
+  "v3": [
+   "get_restaurant_info",
+   "search_knowledge"
+  ],
+  "called": [
+   "get_restaurant_info"
+  ],
+  "ok": true,
+  "tokens": 1823
+ },
+ {
+  "variant": "v3",
+  "intent": "restaurant",
+  "q": "What's your phone number?",
+  "v2": [
+   "get_restaurant_info"
+  ],
+  "v3": [
+   "get_restaurant_info"
+  ],
+  "called": [
+   "get_restaurant_info"
+  ],
+  "ok": true,
+  "tokens": 1821
+ },
+ {
+  "variant": "v3",
+  "intent": "knowledge",
+  "q": "What is gochujang?",
+  "v2": [
+   "search_knowledge"
+  ],
+  "v3": [
+   "search_knowledge"
+  ],
+  "called": [
+   "search_knowledge"
+  ],
+  "ok": true,
+  "tokens": 1823
+ },
+ {
+  "variant": "v3",
+  "intent": "knowledge",
+  "q": "What's the difference between japchae and gimbap?",
+  "v2": [
+   "search_knowledge"
+  ],
+  "v3": [
+   "search_knowledge"
+  ],
+  "called": [
+   "search_knowledge"
+  ],
+  "ok": true,
+  "tokens": 1827
+ },
+ {
+  "variant": "v3",
+  "intent": "knowledge",
+  "q": "Can I pay cash on delivery?",
+  "v2": [
+   "search_knowledge"
+  ],
+  "v3": [
+   "search_knowledge"
+  ],
+  "called": [
+   "search_knowledge"
+  ],
+  "ok": true,
+  "tokens": 1823
+ },
+ {
+  "variant": "v3",
+  "intent": "knowledge",
+  "q": "Something warming for a cold day",
+  "v2": [
+   "search_knowledge"
+  ],
+  "v3": [
+   "search_knowledge"
+  ],
+  "called": [
+   "search_knowledge"
+  ],
+  "ok": true,
+  "tokens": 1822
+ }
+]

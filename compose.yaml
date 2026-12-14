@@ -77,6 +77,175 @@ services:
       - --quiet
       - /platform/seed.js
 
+  # ---- Kafka: the event log (profile: stream) ----
+  # One broker in KRaft mode: it is its own controller, so no ZooKeeper.
+  # Two listeners, because "where is the broker" has two answers: containers
+  # reach it as kafka:19092, programs on the host as localhost:9092.
+  kafka:
+    image: apache/kafka:4.3.1
+    profiles: [stream]
+    ports: ["9092:9092"]
+    environment:
+      CLUSTER_ID: banchan-local-kraft-01
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: INTERNAL://:19092,EXTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:19092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # One broker, so every internal topic has one replica.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Topics are created on purpose (stream.admin.topics), never by a typo.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms384m -Xmx512m
+    volumes:
+      - kafkadata:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  schema-registry:
+    image: confluentinc/cp-schema-registry:8.4.1
+    profiles: [stream]
+    depends_on:
+      kafka: { condition: service_healthy }
+    ports: ["8081:8081"]
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: kafka:19092
+      SCHEMA_REGISTRY_HEAP_OPTS: -Xms128m -Xmx256m
+
+  kafka-ui:
+    image: ghcr.io/kafbat/kafka-ui:v1.5.1
+    profiles: [stream]
+    depends_on:
+      kafka: { condition: service_healthy }
+    ports: ["8080:8080"]
+    environment:
+      KAFKA_CLUSTERS_0_NAME: banchan
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:19092
+      KAFKA_CLUSTERS_0_SCHEMAREGISTRY: http://schema-registry:8081
+      # Shows the Debezium connector when the cdc profile is up.
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: connect
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://connect:8083
+      JAVA_OPTS: -Xms128m -Xmx256m
+
+  # ---- Kafka Connect + Debezium: Mongo change data capture (profile: cdc) ----
+  # Tails the Mongo replica set's change stream and writes every insert, update
+  # and delete on the menu to menu.cdc.v1.
+  connect:
+    image: quay.io/debezium/connect:3.7
+    profiles: [cdc]
+    depends_on:
+      kafka: { condition: service_healthy }
+      mongo: { condition: service_healthy }
+    ports: ["8083:8083"]
+    environment:
+      BOOTSTRAP_SERVERS: kafka:19092
+      GROUP_ID: connect-cluster
+      # Connect keeps its own state (connector configs, source offsets, status)
+      # in Kafka topics, so a restarted worker resumes where it stopped.
+      CONFIG_STORAGE_TOPIC: _connect_configs
+      OFFSET_STORAGE_TOPIC: _connect_offsets
+      STATUS_STORAGE_TOPIC: _connect_status
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+      HEAP_OPTS: -Xms256m -Xmx512m
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8083/connectors"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # One-shot: register the connector (idempotent PUT).
+  connect-register:
+    image: quay.io/debezium/connect:3.7
+    profiles: [cdc]
+    depends_on:
+      connect: { condition: service_healthy }
+    volumes:
+      - ./platform/connect:/platform:ro
+    entrypoint: ["sh", "/platform/register.sh"]
+
+  # ---- Airflow 3: scheduled and batch ingestion (profile: batch) ----
+  # One container (`standalone`: API server, scheduler, DAG processor,
+  # triggerer) on LocalExecutor, with its metadata in the shared Postgres.
+  airflow:
+    build:
+      context: .
+      dockerfile: platform/airflow/Dockerfile
+    image: banchan-airflow:3.4.0
+    profiles: [batch]
+    command: standalone
+    depends_on:
+      postgres: { condition: service_healthy }
+      postgres-migrate: { condition: service_completed_successfully }
+    ports: ["8085:8080"]
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow_dev@postgres:5432/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__PARALLELISM: 4
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      # Local only: every visitor is an admin, no login page.
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      # Read by the stream package (stream/config.py), as on the host.
+      KAFKA_BOOTSTRAP: kafka:19092
+      SCHEMA_REGISTRY_URL: http://schema-registry:8081
+      POSTGRES_APP_DSN: postgresql://app_user:app_dev@postgres:5432/banchan
+      MONGO_URI: mongodb://mongo:27017/?directConnection=true
+    volumes:
+      - ./platform/airflow/dags:/opt/airflow/dags:ro
+      - ./data:/opt/banchan/data:ro
+      - ./services/api/data/knowledge:/opt/banchan/knowledge:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/api/v2/version"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  # ---- Metrics (profile: metrics) ----
+  # Prometheus scrapes the API on the host and Kafka's consumer lag through the
+  # exporter; Grafana shows the dashboard in platform/metrics at :3001.
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.12.0
+    profiles: [metrics]
+    command: ["--kafka.server=kafka:19092"]
+    restart: on-failure   # exits if Kafka is not up yet
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [metrics]
+    ports: ["9090:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ./platform/metrics/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./platform/metrics/alerts.yml:/etc/prometheus/alerts.yml:ro
+
+  grafana:
+    image: grafana/grafana:13.3
+    profiles: [metrics]
+    depends_on: [prometheus]
+    ports: ["3001:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"     # local only
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    volumes:
+      - ./platform/metrics/datasource.yml:/etc/grafana/provisioning/datasources/banchan.yml:ro
+      - ./platform/metrics/dashboards.yml:/etc/grafana/provisioning/dashboards/banchan.yml:ro
+      - ./platform/metrics/dashboards:/var/lib/grafana/dashboards:ro
+
 volumes:
   pgdata:
   mongodata:
+  kafkadata:

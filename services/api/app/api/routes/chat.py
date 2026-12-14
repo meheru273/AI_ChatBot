@@ -8,8 +8,8 @@ Two shapes over the same agent:
 ## SSE event protocol
 
     event: token       data: {"content": "..."}      incremental model output
-    event: tool_start  data: {"tool": "search_menu"} a tool began
-    event: tool_end    data: {"tool": "search_menu"} a tool returned
+    event: tool_start  data: {"tool": "find_dishes"} a tool began
+    event: tool_end    data: {"tool": "find_dishes"} a tool returned
     event: done        data: {"content": "..."}      full answer, terminal
     event: error       data: {"message": "..."}      failure, terminal
 
@@ -23,18 +23,26 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
 from collections.abc import AsyncIterator
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
+from langgraph.graph.state import CompiledStateGraph
 from sse_starlette.sse import EventSourceResponse
 
 from app.agent.graph import build_agent_graph, get_run_config
 from app.agent.state import to_langchain_messages
 from app.api.schemas import ChatRequest, ChatResponse
+from app.config import get_settings
+from app.memory.recall import recall
+from app.memory.turns import publish_exchange
+from app.metrics import TURN_SECONDS
+from app.security.dependencies import limit_chat
+from app.security.principal import Principal, current_principal
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(tags=["chat"])
+router = APIRouter(tags=["chat"], dependencies=[Depends(limit_chat)])
 
 EVENT_TOKEN = "token"
 EVENT_TOOL_START = "tool_start"
@@ -74,17 +82,78 @@ def _prepare(request: ChatRequest) -> list:
     return messages
 
 
+async def _start(request: ChatRequest) -> tuple[CompiledStateGraph, dict, dict]:
+    """The graph, input and config for this turn.
+
+    The caller's role picks the agent. A member also gets what we remember
+    about them; if memory is down they still get an answer, a forgetful one.
+    """
+    state = {"messages": _prepare(request)}
+    member = _member()
+    if member is None:
+        return build_agent_graph(_role()), state, get_run_config()
+
+    try:
+        state["memory"] = await asyncio.to_thread(
+            recall, member.user_id, request.last_user_message()
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Memory unavailable for this turn: %s", exc)
+    return build_agent_graph("member"), state, get_run_config()
+
+
+def _role() -> str:
+    principal = current_principal()
+    return principal.role if principal else "customer"
+
+
+def _member() -> Principal | None:
+    """The caller, if we may remember them."""
+    if _role() == "member" and get_settings().memory_enabled:
+        return current_principal()
+    return None
+
+
+class _Turn:
+    """Times one answer for the metrics."""
+
+    def __init__(self) -> None:
+        self._role = _role()
+        self._started = time.perf_counter()
+
+    def end(self, outcome: str) -> None:
+        seconds = time.perf_counter() - self._started
+        TURN_SECONDS.labels(self._role, outcome).observe(seconds)
+
+
+async def _finish(request: ChatRequest, answer: str) -> None:
+    """Hand the exchange to the memory consolidator, through Kafka.
+
+    The thread id is the client's, so it is prefixed with the verified user:
+    nobody can add turns to someone else's conversation.
+    """
+    member = _member()
+    if member and request.thread_id:
+        await asyncio.to_thread(
+            publish_exchange,
+            member.user_id,
+            f"{member.user_id}:{request.thread_id}",
+            request.last_user_message(),
+            answer,
+        )
+
+
 @router.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest) -> ChatResponse:
     """Buffered chat — runs the agent to completion and returns the answer."""
-    messages = _prepare(request)
+    graph, state, config = await _start(request)
+    turn = _Turn()
 
     try:
-        result = await build_agent_graph().ainvoke(
-            {"messages": messages}, config=get_run_config()
-        )
+        result = await graph.ainvoke(state, config=config)
     except Exception as exc:
         logger.exception("Agent invocation failed")
+        turn.end("error")
         status, message = classify_error(exc)
         raise HTTPException(status_code=status, detail=message) from exc
 
@@ -93,23 +162,22 @@ async def chat(request: ChatRequest) -> ChatResponse:
     if not content:
         raise HTTPException(status_code=500, detail="Agent produced no response")
 
+    turn.end("ok")
+    await _finish(request, str(content))
     return ChatResponse(response=str(content))
 
 
 @router.post("/chat/stream")
 async def chat_stream(request: ChatRequest, http_request: Request) -> EventSourceResponse:
     """Streaming chat over SSE."""
-    messages = _prepare(request)
+    graph, state, config = await _start(request)
+    turn = _Turn()
 
     async def event_generator() -> AsyncIterator[dict]:
         collected: list[str] = []
 
         try:
-            stream = build_agent_graph().astream_events(
-                {"messages": messages},
-                config=get_run_config(),
-                version="v2",
-            )
+            stream = graph.astream_events(state, config=config, version="v2")
 
             async for event in stream:
                 # Stop doing work the moment the browser goes away — otherwise
@@ -142,10 +210,11 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> EventSourc
                         "data": json.dumps({"tool": event.get("name", "")}),
                     }
 
-            yield {
-                "event": EVENT_DONE,
-                "data": json.dumps({"content": "".join(collected)}),
-            }
+            turn.end("ok")
+            answer = "".join(collected)
+            yield {"event": EVENT_DONE, "data": json.dumps({"content": answer})}
+            if answer:
+                await _finish(request, answer)
 
         except asyncio.CancelledError:
             # Normal on disconnect; re-raise so the server can unwind cleanly.
@@ -154,6 +223,7 @@ async def chat_stream(request: ChatRequest, http_request: Request) -> EventSourc
 
         except Exception as exc:  # noqa: BLE001 - must surface inside the stream
             logger.exception("Streaming agent failed")
+            turn.end("error")
             _, message = classify_error(exc)
             yield {
                 "event": EVENT_ERROR,

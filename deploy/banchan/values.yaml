@@ -1,0 +1,34 @@
+# Where the data services are. These defaults are the banchan-data chart next
+# door; for managed ones, change the addresses and don't install that chart.
+image:
+  app: banchan-app
+  migrate: banchan-migrate
+  seedMenu: banchan-seed-menu
+  tag: local
+
+# A Secret holding GROQ_API_KEY, JINA_API_KEY and JWT_SECRET. Made outside the
+# chart (deploy/up.py), so keys never sit in a values file or a Helm release.
+secret: banchan-secrets
+
+postgres:
+  host: postgres
+  ownerPassword: banchan_dev   # runs migrations
+  appPassword: app_dev         # what the API and the workers connect with
+mongoUri: mongodb://mongo:27017/?directConnection=true
+kafka: kafka:19092
+schemaRegistry: http://schema-registry:8081
+corsOrigins: http://localhost:3000
+
+api:
+  # More than one multiplies the in-memory rate limits (app/security/ratelimit.py)
+  # without adding throughput: the LLM quota is the bottleneck.
+  replicas: 1
+  nodePort: 30080
+
+# Each worker is one consumer group. All commit offsets after their work is
+# saved, so a restart repeats a batch rather than losing it.
+workers:
+  indexer: app.indexing
+  memory: app.memory
+  recall: app.workflows.recall
+  aggregator: stream.aggregator

@@ -1,0 +1,16 @@
+{
+  "type": "record",
+  "name": "DocIngested",
+  "namespace": "io.banchan.docs.v1",
+  "doc": "A document chunk to (re)index or remove. Keyed by tenant_id:doc_id, so all versions of one chunk stay in order.",
+  "fields": [
+    {"name": "tenant_id", "type": "string"},
+    {"name": "doc_id", "type": "string", "doc": "Stable chunk id, e.g. kb:faq.md#3 or supplier:gochujang.pdf#0."},
+    {"name": "op", "type": {"type": "enum", "name": "Op", "symbols": ["upsert", "delete"], "default": "upsert"}},
+    {"name": "doc_type", "type": "string"},
+    {"name": "source", "type": "string", "doc": "Human-readable citation."},
+    {"name": "content", "type": ["null", "string"], "default": null, "doc": "Null for deletes."},
+    {"name": "metadata", "type": {"type": "map", "values": "string"}, "default": {}},
+    {"name": "emitted_at", "type": {"type": "long", "logicalType": "timestamp-millis"}}
+  ]
+}

@@ -1,0 +1,5 @@
+# Files that run inside Linux containers must keep LF endings, even on a
+# Windows checkout with core.autocrlf=true: `set -eu\r` fails in sh.
+*.sh   text eol=lf
+*.sql  text eol=lf
+platform/** text eol=lf

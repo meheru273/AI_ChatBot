@@ -1,0 +1,63 @@
+v2 ok  I have a peanut allergy, what can I eat?           -> ['filter_menu']
+v2 ok  Which dishes are safe for someone who can't have s -> ['filter_menu']
+v2 ok  Does the bibimbap contain eggs?                    -> ['search_menu']
+v2 ok  I'm coeliac, is there anything for me?             -> ['filter_menu']
+v2 ok  Is there anything without soy in it?               -> ['filter_menu']
+v2 ok  How much is the japchae?                           -> ['search_menu']
+v2 ok  Do you have tteokbokki today?                      -> ['search_menu']
+v2 ok  What's in the bulgogi beef set and how much is it? -> ['search_menu']
+v2 ok  Price of kimchi?                                   -> ['search_menu']
+v2 ok  What vegan options do you have?                    -> ['filter_menu']
+v2 ok  What can I get for under GBP5?                       -> ['filter_menu']
+v2 ok  Halal dishes please                                -> ['filter_menu']
+v2 ok  Something vegetarian under GBP8 with no milk in it   -> ['filter_menu']
+v2 ok  What do you serve?                                 -> ['list_menu_categories']
+v2 ok  Show me your rice bowls                            -> ['list_menu_categories']
+v2 ok  What time do you close on Sunday?                  -> ['get_restaurant_info']
+v2 ok  Do you deliver to UB8?                             -> ['get_restaurant_info']
+v2 ok  What's your phone number?                          -> ['get_restaurant_info']
+v2 ok  What is gochujang?                                 -> ['search_knowledge']
+v2 ok  What's the difference between japchae and gimbap?  -> ['search_knowledge']
+v2 BAD Can I pay cash on delivery?                        -> ['get_restaurant_info']
+v2 ok  Something warming for a cold day                   -> ['search_knowledge']
+v2 ok  What's the history of kimchi in Korean culture?    -> ['search_knowledge']
+v2 ok  Who invented bibimbap?                             -> ['search_knowledge']
+v3 ok  I have a peanut allergy, what can I eat?           -> ['find_dishes']
+v3 ok  Which dishes are safe for someone who can't have s -> ['find_dishes']
+v3 ok  Does the bibimbap contain eggs?                    -> ['find_dishes']
+v3 ok  I'm coeliac, is there anything for me?             -> ['find_dishes']
+v3 ok  Is there anything without soy in it?               -> ['find_dishes']
+v3 ok  How much is the japchae?                           -> ['find_dishes']
+v3 ok  Do you have tteokbokki today?                      -> ['find_dishes']
+v3 ok  What's in the bulgogi beef set and how much is it? -> ['find_dishes']
+v3 ok  Price of kimchi?                                   -> ['find_dishes']
+v3 ok  What vegan options do you have?                    -> ['find_dishes']
+v3 ok  What can I get for under GBP5?                       -> ['find_dishes']
+v3 ok  Halal dishes please                                -> ['find_dishes']
+v3 ok  Something vegetarian under GBP8 with no milk in it   -> ['find_dishes']
+v3 ok  What do you serve?                                 -> ['find_dishes']
+v3 ok  Show me your rice bowls                            -> ['find_dishes']
+v3 ok  What time do you close on Sunday?                  -> ['get_restaurant_info']
+v3 ok  Do you deliver to UB8?                             -> ['get_restaurant_info']
+v3 ok  What's your phone number?                          -> ['get_restaurant_info']
+v3 ok  What is gochujang?                                 -> ['search_knowledge']
+v3 ok  What's the difference between japchae and gimbap?  -> ['search_knowledge']
+v3 BAD Can I pay cash on delivery?                        -> ['get_restaurant_info']
+v3 ok  Something warming for a cold day                   -> ['search_knowledge']
+v3 ok  What's the history of kimchi in Korean culture?    -> ['search_knowledge']
+v3 ok  Who invented bibimbap?                             -> ['search_knowledge']
+
+| variant | routed correctly | prompt tokens per call |
+|---|---|---|
+| v2 | 23/24 | 1893 |
+| v3 | 23/24 | 2020 |
+
+| intent | v2 | v3 |
+|---|---|---|
+| allergen | 5/5 | 5/5 |
+| named dish | 4/4 | 4/4 |
+| filter | 4/4 | 4/4 |
+| browse | 2/2 | 2/2 |
+| restaurant | 3/3 | 3/3 |
+| knowledge | 3/4 | 3/4 |
+| web | 2/2 | 2/2 |

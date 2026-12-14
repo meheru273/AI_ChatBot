@@ -1,0 +1,70 @@
+[
+ {
+  "kind": "workflow",
+  "facts": 9,
+  "invented": [],
+  "words": 100,
+  "tokens": 911,
+  "seconds": 1,
+  "error": null,
+  "text": "West Drayton sales dropped to 223 orders and £3,772.50, down from 232 orders and £4,160.00 the day before. Uxbridge recorded 176 orders and £3,014.50, compared to 177 orders and £3,263.50 the day before. Hayes saw 130 orders and £2,168.00, up from 112 orders and £2,141.00 the day before. Total sales were 529 orders and £8,955.00, versus 521 orders and £9,564.50 the day before. Reorder Hayes toasted sesame oil (0.5 of 2 litre), Uxbridge gochujang red pepper paste (1 of 4 kg tub), and Uxbridge tteok rice cakes (2 of 6 kg). No draft purchase orders are waiting for a decision."
+ },
+ {
+  "kind": "agent",
+  "facts": 9,
+  "invented": [
+   27.0,
+   249.0,
+   387.5,
+   609.5
+  ],
+  "words": 135,
+  "tokens": 33426,
+  "seconds": 248,
+  "error": null,
+  "text": "**Morning briefing — Saturday 5 December 2026**\n\nMost urgent: Hayes is nearly out of toasted sesame oil (0.5 of 2 L) — order today. Uxbridge is low on gochujang (1 of 4 kg) and tteok rice cakes (2 of 6 kg).\n\nRevenue vs Friday:\n- West Drayton: £3,772.50 (223 orders), down £387.50\n- Uxbridge: £3,014.50 (176 orders), down £249.00\n- Hayes: £2,168.00 (130 orders), up £27.00\n- Total: £8,955.00, down £609.50\n\nNo draft purchase orders are currently waiting for approval (none created in this session; no tool available to list pre-existing drafts).\n\n**Evidence:** Sales figures from the till (5 Dec vs 4 Dec, by branch); stock check with below-par filter (3 items: Hayes sesame oil, Uxbridge gochujang and tteok).\n\n**Actions taken:** None — no purchase orders drafted. Recommend drafting POs for the three below-par items."
+ },
+ {
+  "kind": "workflow",
+  "facts": 9,
+  "invented": [],
+  "words": 106,
+  "tokens": 911,
+  "seconds": 1,
+  "error": null,
+  "text": "Hayes is critically low on toasted sesame oil, holding only 0.5 of 2 litre. Saturday sales totaled 529 orders and £8,955.00. West Drayton recorded 223 orders and £3,772.50, down from 232 orders and £4,160.00 the day before. Uxbridge had 176 orders and £3,014.50, compared to 177 orders and £3,263.50 the day before. Hayes saw 130 orders and £2,168.00, up from 112 orders and £2,141.00 the day before. Reorder stock: Hayes needs toasted sesame oil (0.5 of 2 litre). Uxbridge needs gochujang red pepper paste (1 of 4 kg tub) and tteok rice cakes (2 of 6 kg). No draft purchase orders are waiting for a decision."
+ },
+ {
+  "kind": "agent",
+  "facts": 8,
+  "invented": [
+   8.0,
+   609.5
+  ],
+  "words": 202,
+  "tokens": 39678,
+  "seconds": 307,
+  "error": null,
+  "text": "**Morning briefing — Saturday 5 December 2026**\n\nMost urgent: Uxbridge is critically low on gochujang (1 of 4 kg tubs) and tteok (2 of 6 kg); Hayes is nearly out of toasted sesame oil (0.5 L of 2 L). Draft these purchase orders today.\n\nOrders and revenue vs Friday: West Drayton 223 orders / £3,772.50 (down from 232 / £4,160); Uxbridge 176 / £3,014.50 (down from 177 / £3,263.50); Hayes 130 / £2,168 (up from 112 / £2,141). Total 529 orders / £8,955, down £609.50 on Friday's £9,564.50 despite 8 more orders — average ticket fell.\n\nStock below par: West Drayton none; Uxbridge gochujang and tteok; Hayes sesame oil.\n\nPending actions: none on record — no draft purchase orders or open approvals found.\n\n---\n**Evidence:** figures from the analyst's sales/stock report for 4–5 Dec 2026 (saved to /notes/briefing-5dec.md). The researcher found no draft POs or pending-action records in our documents; no tool exists to list drafts, so \"none on record\" reflects what's verifiable, not a confirmed zero.\n\n**Actions taken:** saved findings and the briefing to /notes/briefing-5dec.md. No purchase orders were drafted — say the word and I'll draft the three (gochujang and tteok for Uxbridge, sesame oil for Hayes) as manager-approval drafts."
+ },
+ {
+  "kind": "workflow",
+  "facts": 9,
+  "invented": [],
+  "words": 86,
+  "tokens": 910,
+  "seconds": 1,
+  "error": null,
+  "text": "Hayes is low on toasted sesame oil, holding only 0.5 of 2 litre. Sales for Saturday 05 December 2026 were 529 orders, £8,955.00. West Drayton recorded 223 orders, £3,772.50; Uxbridge 176 orders, £3,014.50; Hayes 130 orders, £2,168.00. The day before, West Drayton had 232 orders, £4,160.00; Uxbridge 177 orders, £3,263.50; Hayes 112 orders, £2,141.00. Reorder Hayes toasted sesame oil (0.5 of 2 litre), Uxbridge gochujang red pepper paste (1 of 4 kg tub), and Uxbridge tteok rice cakes (2 of 6 kg). No decisions are waiting."
+ },
+ {
+  "kind": "agent",
+  "facts": 2,
+  "invented": [],
+  "words": 23,
+  "tokens": 34624,
+  "seconds": 258,
+  "error": null,
+  "text": "Briefing delivered above. Want me to draft the three purchase orders (Hayes sesame oil, Uxbridge gochujang, Uxbridge tteok) as drafts for your approval?"
+ }
+]

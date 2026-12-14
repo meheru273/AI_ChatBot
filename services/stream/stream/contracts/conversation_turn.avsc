@@ -1,0 +1,18 @@
+{
+  "type": "record",
+  "name": "ConversationTurn",
+  "namespace": "io.banchan.conversations.v1",
+  "doc": "One message in an agent conversation. Consumed by the memory consolidator (phase 6).",
+  "fields": [
+    {"name": "turn_id", "type": {"type": "string", "logicalType": "uuid"}},
+    {"name": "tenant_id", "type": "string"},
+    {"name": "thread_id", "type": "string"},
+    {"name": "user_id", "type": ["null", "string"], "default": null},
+    {"name": "role", "type": {
+      "type": "enum", "name": "Role",
+      "symbols": ["user", "assistant"], "default": "user"
+    }},
+    {"name": "content", "type": "string"},
+    {"name": "created_at", "type": {"type": "long", "logicalType": "timestamp-millis"}}
+  ]
+}
