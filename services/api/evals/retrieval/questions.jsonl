@@ -1,0 +1,73 @@
+{"q": "Can you guarantee a dish has no traces of an allergen?", "relevant": [["Allergens and Dietary Information", "cannot guarantee"]]}
+{"q": "Is the fryer shared with other food?", "relevant": [["Allergens and Dietary Information", "Fryers are shared"]]}
+{"q": "Why does almost every Korean dish contain soy?", "relevant": [["Allergens and Dietary Information", "foundational seasonings"]]}
+{"q": "Is gochujang safe for coeliacs?", "relevant": [["Allergens and Dietary Information", "not gluten-free"], ["Korean Food Glossary", "usually wheat"]]}
+{"q": "Is your kimchi made with shrimp or fish sauce?", "relevant": [["Allergens and Dietary Information", "made without seafood"], ["Frequently Asked Questions", "without salted shrimp"]]}
+{"q": "What do you mean by gluten-free by recipe?", "relevant": [["Allergens and Dietary Information", "gluten-free by recipe"]]}
+{"q": "Is your meat certified halal?", "relevant": [["Allergens and Dietary Information", "halal certified"], ["Frequently Asked Questions", "halal certified"]]}
+{"q": "What is the safest way to order with a food allergy?", "relevant": [["Allergens and Dietary Information", "which allergens to avoid"]]}
+{"q": "Do you declare lupin and mustard?", "relevant": [["Allergens and Dietary Information", "lupin"]]}
+{"q": "What is saeujeot?", "relevant": [["Allergens and Dietary Information", "saeujeot"]]}
+{"q": "Can I cancel my order after placing it?", "relevant": [["Frequently Asked Questions", "cancel free of charge"]]}
+{"q": "My food arrived cold, what happens now?", "relevant": [["Frequently Asked Questions", "arrives cold"]]}
+{"q": "How long until a refund shows up on my card?", "relevant": [["Frequently Asked Questions", "working days"]]}
+{"q": "What is there for vegans?", "relevant": [["Frequently Asked Questions", "genuinely vegan"]]}
+{"q": "Can the chef make my dish milder?", "relevant": [["Frequently Asked Questions", "cannot adjust spice levels"]]}
+{"q": "Which dishes have no chilli heat at all?", "relevant": [["Frequently Asked Questions", "no heat at all"], ["Korean Food Glossary", "not spicy at all"]]}
+{"q": "Can you cater a party of thirty people?", "relevant": [["Frequently Asked Questions", "handled as catering"], ["Ordering and Delivery", "handled as catering"]]}
+{"q": "Do you have a rewards card?", "relevant": [["Frequently Asked Questions", "loyalty scheme"]]}
+{"q": "Is there a discount for students?", "relevant": [["Frequently Asked Questions", "student ID"]]}
+{"q": "Do your prices include VAT?", "relevant": [["Frequently Asked Questions", "include VAT"]]}
+{"q": "Where does your fresh produce come from?", "relevant": [["Frequently Asked Questions", "New Covent Garden"]]}
+{"q": "Who supplies your Korean pantry staples?", "relevant": [["Frequently Asked Questions", "New Malden"]]}
+{"q": "Can I book a table for tonight?", "relevant": [["Frequently Asked Questions", "first come, first served"], ["Restaurant Information", "do not take table reservations"]]}
+{"q": "Do you sell gift vouchers?", "relevant": [["Frequently Asked Questions", "gift vouchers"]]}
+{"q": "Do you make your own kimchi?", "relevant": [["Frequently Asked Questions", "two-week cycle"]]}
+{"q": "What does gochugaru taste like?", "relevant": [["Korean Food Glossary", "fruity and mild"]]}
+{"q": "How is doenjang different from miso?", "relevant": [["Korean Food Glossary", "earthier and saltier"]]}
+{"q": "What does the word bibimbap literally mean?", "relevant": [["Korean Food Glossary", "mixed rice"]]}
+{"q": "What is dolsot bibimbap?", "relevant": [["Korean Food Glossary", "hot stone bowl"]]}
+{"q": "Is bulgogi a spicy dish?", "relevant": [["Korean Food Glossary", "rather than spicy"]]}
+{"q": "What is the difference between kimchi jjigae and sundubu jjigae?", "relevant": [["Korean Food Glossary", "uncurdled soft tofu"]]}
+{"q": "Tell me about tteokbokki", "relevant": [["Korean Food Glossary", "definitive Korean street food"]]}
+{"q": "Are japchae noodles made of wheat?", "relevant": [["Korean Food Glossary", "Naturally wheat-free"]]}
+{"q": "How is gimbap different from sushi?", "relevant": [["Korean Food Glossary", "rather than vinegar"]]}
+{"q": "What filling is inside Korean dumplings?", "relevant": [["Korean Food Glossary", "filled with pork"]]}
+{"q": "What is haemul pajeon?", "relevant": [["Korean Food Glossary", "adds seafood"]]}
+{"q": "What is samgyeopsal?", "relevant": [["Korean Food Glossary", "pork belly"]]}
+{"q": "Why is the restaurant called Banchan?", "relevant": [["Korean Food Glossary", "Our name comes from these"]]}
+{"q": "What kind of drink is sikhye?", "relevant": [["Korean Food Glossary", "rice punch"]]}
+{"q": "What is patbingsu made of?", "relevant": [["Korean Food Glossary", "shaved ice"]]}
+{"q": "Do you deliver to Yiewsley?", "relevant": [["Ordering and Delivery", "Yiewsley"]]}
+{"q": "Can you deliver to me at the airport terminal?", "relevant": [["Ordering and Delivery", "Heathrow airside"]]}
+{"q": "What is the minimum spend for delivery?", "relevant": [["Ordering and Delivery", "Minimum order for delivery"]]}
+{"q": "Is there a charge for packaging?", "relevant": [["Ordering and Delivery", "no packaging charge"]]}
+{"q": "How long will my delivery take to arrive?", "relevant": [["Ordering and Delivery", "Most orders arrive"]]}
+{"q": "When is the restaurant at its busiest?", "relevant": [["Ordering and Delivery", "busiest periods"]]}
+{"q": "Can I order now for a delivery next week?", "relevant": [["Ordering and Delivery", "up to 7 days in advance"]]}
+{"q": "What stages does an order go through?", "relevant": [["Ordering and Delivery", "out for delivery"]]}
+{"q": "Can I pay in cash when the driver arrives?", "relevant": [["Ordering and Delivery", "do not accept cash"], ["Restaurant Information", "cashless site"]]}
+{"q": "How long will you hold my collection order?", "relevant": [["Ordering and Delivery", "30 minutes past the ready time"]]}
+{"q": "What is the nearest train station?", "relevant": [["Restaurant Information", "Elizabeth line"]]}
+{"q": "Where can I park the car?", "relevant": [["Restaurant Information", "free street parking"]]}
+{"q": "When does the kitchen stop taking orders?", "relevant": [["Restaurant Information", "stops taking orders"]]}
+{"q": "Are you open on Christmas Day?", "relevant": [["Restaurant Information", "Christmas Day"]]}
+{"q": "Can I get in with a wheelchair?", "relevant": [["Restaurant Information", "Step-free access"]]}
+{"q": "What is your food hygiene rating?", "relevant": [["Restaurant Information", "Very Good"]]}
+{"q": "Can I bring my guide dog?", "relevant": [["Restaurant Information", "Assistance dogs"]]}
+{"q": "something sweet and icy for dessert", "relevant": [["menu:Patbingsu", "Patbingsu"]]}
+{"q": "a warm comforting tofu stew", "relevant": [["menu:Sundubu Stew", "Sundubu"], ["menu:Kimchi Jjigae", "Jjigae"]]}
+{"q": "do you have dumplings", "relevant": [["menu:Mandu", "Mandu"]]}
+{"q": "a savoury seafood pancake", "relevant": [["menu:Haemul Pajeon", "Pajeon"]]}
+{"q": "a vegan side to go with my meal", "relevant": [["menu:Kimchi", "vegan"]]}
+{"q": "stir-fried glass noodles", "relevant": [["menu:Japchae", "Japchae"]]}
+{"q": "chewy rice cakes in a spicy sauce", "relevant": [["menu:Tteokbokki", "Tteokbokki"]]}
+{"q": "a boxed meal with rice and two sides", "relevant": [["menu:", "rice & two banchan"]]}
+{"q": "Who supplies our sesame oil?", "relevant": [["Supplier spec: Toasted Sesame Oil", "Golden Mill"]]}
+{"q": "What ingredients are in the gochujang we buy?", "relevant": [["Supplier spec: Gochujang", "rice syrup"]]}
+{"q": "Which supplier product contains peanuts?", "relevant": [["Supplier spec: Hotteok", "Peanuts"]]}
+{"q": "HP-SOY-18", "relevant": [["Supplier spec: Naturally Brewed Soy Sauce", "HP-SOY-18"]]}
+{"q": "Which ingredient is made in a factory that also handles wheat?", "relevant": [["Supplier spec: Sweet Potato Glass Noodles", "also processes wheat"]]}
+{"q": "How must the frozen seafood mix be stored?", "relevant": [["Supplier spec: Frozen Seafood Mix", "refreeze"]]}
+{"q": "Who supplies the condensed milk for patbingsu?", "relevant": [["Supplier spec: Sweetened Condensed Milk", "Dairyfields"]]}
+{"q": "What is the restaurant's street address?", "relevant": [["Restaurant Information", "Faling Lane"], ["Ordering and Delivery", "Faling Lane"], ["restaurant:", "Faling Lane"]]}

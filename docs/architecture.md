@@ -595,3 +595,74 @@ CDC.
 
 **Measured.** Airflow idles at about 1 GB. The full phase 2 stack (core, stream,
 cdc, batch) runs at about 3.4 GB against a 6–7 GB estimate.
+
+### DR-25: Retrieval is a swappable component, measured on a labelled set
+
+**Decision.** A `Retriever` protocol (`search(query, k, doc_type)`) with five
+implementations, picked by `RETRIEVER`:
+- `faiss`, the v2 index;
+- `dense`, pgvector HNSW cosine;
+- `keyword`, Postgres full text;
+- `hybrid`, reciprocal rank fusion of dense and keyword;
+- `hybrid_rerank`, hybrid followed by Jina's cross-encoder.
+
+The default is `hybrid_rerank`. The Render deploy has no Postgres, so it keeps
+`faiss`.
+
+**Why, in numbers** (73 labelled questions, `experiments/retrieval`):
+
+| retriever | recall@4 | MRR@10 | latency |
+|---|---|---|---|
+| faiss | 0.86 | 0.727 | 665 ms |
+| dense | 0.96 | 0.802 | 697 ms |
+| keyword | 0.86 | 0.713 | 4 ms |
+| hybrid | 0.97 | 0.859 | 857 ms |
+| hybrid + rerank | 1.00 | 0.893 | 1315 ms |
+
+- Dense and keyword fail on *different* questions. Keyword misses paraphrases ("rewards card" against "loyalty scheme"); dense misses rare exact terms ("saeujeot"). That is why fusing them pays.
+- The reranker costs one more API call (about 460 ms). That is small next to the LLM's seconds per turn.
+
+**Details that matter.**
+- **Keyword terms are OR-ed.** `plainto_tsquery` ANDs every word, so a conversational question matches almost nothing. ANDing them drops keyword recall@4 below its CI floor; the "Break it" drill in lab 3 shows this.
+- **It is `ts_rank_cd`, not true BM25.** There's no corpus-wide IDF and no saturation of repeated terms. At 68 chunks the difference is not measurable. At scale, ParadeDB `pg_search` (real BM25 inside Postgres) is the upgrade.
+- **Why RRF rather than a weighted score sum.** A cosine similarity and a `ts_rank` are on unrelated scales. RRF uses only ranks (K=60, 20 candidates from each side), so there is nothing to calibrate.
+- **A reranker failure degrades, it doesn't error.** The hybrid order is served instead, with a warning in the log. This is the same rule as DR-8 and DR-17.
+- **The knowledge tool no longer shows scores to the model.** Their scale depends on which retriever ran, so a "0.03" from RRF would read as irrelevant.
+
+### DR-26: Retrieval labels are phrases, and CI gates recall on a frozen index
+
+**Labels.** Each question lists `(source prefix, phrase)` pairs, and a hit is
+relevant if it matches one. Labels are not chunk ids, which would change every
+time the chunker does and so make chunkers impossible to compare. Text is
+compared with case and whitespace normalised: the first run scored every
+retriever badly on six questions because a phrase was wrapped across a line in
+the source. `evals.retrieval.check_labels` now lists any label that matches no
+chunk, so a broken label is caught as a broken label and not mistaken for a
+retrieval miss.
+
+**Metric.** recall@k as a hit rate (did *any* relevant chunk make the top k?),
+plus MRR. Counting all relevant chunks would depend on chunk overlap.
+
+**CI gate.** `evals.retrieval.freeze` exports the chunks and the question
+embeddings (float16, 268 KB). `tests/integration/test_retrieval_quality.py` loads
+them into Postgres inside a rolled-back transaction, then runs the *real* SQL
+retrievers against floors set one or two questions under the measured scores. So
+CI checks retrieval quality with no API key, and a change to the SQL, the
+tsvector config or the fusion that loses recall fails the build. The reranker
+isn't in the gate, because it needs a live API.
+
+### DR-27: Chunking stays recursive 500/50: the alternatives were within noise
+
+Six chunkers plus Jina late chunking were tried on the 57 knowledge-base questions
+(`experiments/chunking`).
+- **Clearly worse:** fixed-size (cuts mid-sentence), 1000-character chunks (one vector, several topics), and late chunking.
+- **About the same:** markdown sections and heading-prefixed chunks each beat the current splitter by **one question** at recall@4.
+
+One question in 57 is noise. Switching would mean a re-index and changes to two
+ingest paths, so the current splitter stays.
+
+Late chunking did worse because these documents are short and single-themed:
+conditioning every chunk on its document pulls a document's chunk vectors
+together. That helps find the right document and hurts finding the right chunk
+within it. Revisit when the corpus has long documents with cross-references, by
+re-running the experiment rather than assuming.
