@@ -666,3 +666,129 @@ conditioning every chunk on its document pulls a document's chunk vectors
 together. That helps find the right document and hurts finding the right chunk
 within it. Revisit when the corpus has long documents with cross-references, by
 re-running the experiment rather than assuming.
+
+### DR-28: Tools rewritten against the checklist; the routing gain was measured, and was zero
+
+**Decision.** The three v2 menu tools are now one, `find_dishes`. Name, category,
+price, diet and allergen filters combine in one call. Every tool written in phase 4
+follows the same checklist:
+
+| checklist item | where |
+|---|---|
+| Consolidate by user intent, not by API call | `find_dishes`; `sales_report` takes a `group_by` rather than being five reports |
+| Concise by default, detailed on request | `find_dishes(detail="full")` adds descriptions |
+| Paginate and truncate, and say how to get more | 8 dishes a page, "call again with offset=8"; `sales_report` takes a `limit` |
+| Errors say what to do next | unknown allergen lists the 14 valid ones; unknown branch lists the branches; no data says what range exists |
+| Writes are idempotent | `create_purchase_order`: an idempotency key, unique per tenant in the database; the default key is branch + ingredient + day |
+| Writes are reversible | purchase orders are drafts until a human approves (phase 7) |
+| Descriptions steer routing, including what a tool *doesn't* do | `get_restaurant_info`: "no payment, refund or ordering policies" |
+
+**Measured** (`experiments/tool-design`, 24 questions, gpt-oss-120b, temperature 0):
+v2 routed 23 of 24 correctly, and v3 also routed 23 of 24. v3 cost 2,020 prompt
+tokens per call against 1,893: more, although its JSON schemas are smaller. The
+chat template renders one twelve-parameter schema more verbosely than three small
+ones. Both variants missed the same question ("Can I pay cash on delivery?" went to
+the restaurant-info tool). One sentence in that tool's description fixed it, with no
+regression in a re-run of the neighbouring questions.
+
+**Why keep v3 anyway.**
+- The concierge holds five tools rather than seven.
+- A combined query is one call by construction.
+- Unavailable dishes are shown rather than hidden.
+- Long results are paged.
+
+The claim that combined queries take fewer calls is untested: it needs a multi-turn
+run with tools executed. Two lessons from the experiment: count tokens the way the
+provider does, and read the misses, because the cheapest routing fix was a
+description.
+
+### DR-29: Tools are scoped by role at registration, and discovered on demand
+
+**Decision.** Each tool is registered once (`app/tools/__init__.py`) with its
+domain and two role sets: the roles that get it **bound** from the first call,
+and the roles that may **discover** it mid-task.
+
+| role | bound from the start | discoverable |
+|---|---|---|
+| customer (concierge) | `find_dishes`, `get_restaurant_info`, `search_knowledge`, `web_search`, `read_webpage` | none |
+| staff | `find_dishes`, `get_restaurant_info`, `search_knowledge`, `check_stock` | none |
+| manager (copilot) | `search_knowledge`, `read_skill`, `find_tools` | the menu, sales, stock, purchase-order and web tools |
+
+**Why scope at registration.** A customer agent that holds `create_purchase_order`
+and is told not to use it is one prompt injection away from using it. A customer
+agent that doesn't hold it can't use it, whatever it reads. The ToolNode only
+contains the role's tools, so even a hallucinated call to another tool fails.
+
+**Why discover.** Every bound schema is paid for on every model call. For the
+manager, all nine tools add about 1,790 tokens per call; the three core tools add
+365 (`experiments/tool-exposure`). At Groq's 8k tokens a minute, that is a fifth
+of the budget per call. `find_tools` matches a plain-language need against the
+role's catalogue and returns the best three. It returns a LangGraph `Command`
+that adds them to the state's `loaded_tools`, and the agent node binds them from
+its next call on.
+
+**The trade-off.** Discovery costs one extra model round trip when a tool is
+needed. It pays off when most calls don't need most tools, which is true of a
+copilot whose tasks each touch one or two domains. It doesn't pay off for the
+concierge: its five tools are all in play in most conversations, so it has
+nothing to discover.
+
+**Matching is keyword overlap.** A unit test caught it ranking `sales_report`
+above `check_stock` for "which ingredients are low in stock". Two words caused
+it: "which" matched a description's "which dishes", and "ingredients" didn't
+match "ingredient". The fix was stopwords and crude singularising. Embedding
+search over tool descriptions is the upgrade if the catalogue reaches the
+hundreds.
+
+**Skills are progressive disclosure too.** `services/api/skills/*/SKILL.md` are
+playbooks (sales investigation, reordering, supplier allergen checks). The
+manager prompt lists only their names and descriptions, about 25 tokens each.
+The body enters the context when the agent calls `read_skill`. Phase 5 moves this
+into a harness middleware.
+
+### DR-30: MCP servers from the same definitions; the agent calls tools in-process
+
+**Decision.** Five MCP servers (`menu`, `knowledge`, `ordering-analytics`,
+`inventory`, `web`), built from the registry by domain with the official `mcp`
+SDK 2.x (`MCPServer`). `python -m app.mcp` serves all five over streamable HTTP
+in one process (`localhost:8100/<domain>/mcp`); `python -m app.mcp <domain>
+--stdio` serves one over stdio for Claude Desktop or the MCP Inspector.
+
+**One definition, two interfaces.** `app/mcp/adapter.py` turns a LangChain
+`BaseTool` into an MCP tool. It builds a handler whose `__signature__` is the
+tool's own argument schema, which is what `MCPServer` reads. A test lists every
+server over the protocol and asserts that the names, descriptions and argument
+schemas equal the registry's. The two interfaces can't drift apart.
+
+**Why the agent doesn't go through MCP.** The agent and the tools are in the same
+process, owned by the same team. Going through MCP on the hot path would add
+serialisation, a network hop and a new failure mode, and buy nothing. MCP is the
+interface for *other* clients: Claude Desktop, another team's agent, the
+manager console. That is the boundary where a protocol earns its cost.
+
+**Annotations.** `create_purchase_order` is marked `read_only_hint=False`, and
+every other tool `True`. Clients use these hints to decide what needs a human's
+confirmation.
+
+**Not yet:** auth, per-caller tenant and role. Each MCP process serves one tenant
+(`TENANT_ID`), and anything that can reach the port can call every tool. The
+phase 9 gateway adds both. Until then the servers bind to 127.0.0.1 only.
+
+### DR-31: A fallback chain across Groq's free models
+
+**Decision.** The agent binds its tools to a chain:
+`openai/gpt-oss-120b`, then `qwen/qwen3.8-27b`, then `openai/gpt-oss-20b`
+(`GROQ_FALLBACK_MODELS`). It moves down the chain only on a rate limit, a 5xx or
+a connection error, and with `max_retries=0`, so it falls back at once instead
+of waiting out the limit.
+
+**Why only capacity errors.** A bad request would fail the same way on every
+model, so falling back would only triple the time to the same error. A malformed
+tool call is already resampled on the same model (DR-9).
+
+**Why Groq-only for now.** `GROQ_API_KEY` is the only key configured. Groq's
+models share an account but each has its own rate limits, so the chain still
+adds capacity. The chain is a list of model names, so adding Cerebras or Gemini
+later means one more client class, not a new design. Note what is *not* on the
+list: Llama 3.3, which Groq had retired by December 2026. The models endpoint
+was checked before the chain was written.
