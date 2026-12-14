@@ -1,0 +1,27 @@
+{
+  "connector.class": "io.debezium.connector.mongodb.MongoDbConnector",
+  "mongodb.connection.string": "mongodb://mongo:27017/?replicaSet=rs0",
+  "topic.prefix": "menu",
+  "collection.include.list": "menu.menuitems,menu.restaurants",
+  "capture.mode": "change_streams_update_full",
+  "snapshot.mode": "initial",
+
+  "signal.enabled.channels": "source,kafka",
+  "signal.kafka.topic": "menu.cdc.signals",
+  "signal.kafka.bootstrap.servers": "kafka:19092",
+
+  "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "key.converter.schemas.enable": "false",
+  "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "value.converter.schemas.enable": "false",
+
+  "transforms": "unwrap,route",
+  "transforms.unwrap.type": "io.debezium.connector.mongodb.transforms.ExtractNewDocumentState",
+  "transforms.unwrap.delete.tombstone.handling.mode": "rewrite",
+  "transforms.unwrap.add.fields": "op,collection,source.ts_ms",
+  "transforms.route.type": "org.apache.kafka.connect.transforms.RegexRouter",
+  "transforms.route.regex": "menu\\.menu\\..*",
+  "transforms.route.replacement": "menu.cdc.v1",
+
+  "errors.tolerance": "none"
+}

@@ -17,6 +17,15 @@ WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'app_user')\gexec
 ALTER ROLE app_user PASSWORD :'pw';
 SQL
 
+# Airflow's metadata lives in its own database on the same server (profile:
+# batch). Separate database, separate role: Airflow never touches app tables.
+psql_q <<'SQL'
+SELECT 'CREATE ROLE airflow LOGIN PASSWORD ''airflow_dev'''
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'airflow')\gexec
+SELECT 'CREATE DATABASE airflow OWNER airflow'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'airflow')\gexec
+SQL
+
 psql_q -c "CREATE TABLE IF NOT EXISTS schema_migrations (
              version    text PRIMARY KEY,
              applied_at timestamptz NOT NULL DEFAULT now())"

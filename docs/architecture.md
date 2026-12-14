@@ -518,3 +518,80 @@ stopped migrating.
 
 **Decision.** `.gitattributes` forces LF for `*.sh`, `*.sql` and everything under
 `platform/`. The fix is in the repository, so every clone gets it.
+
+### DR-22: Debezium for the menu: flattened JSON, Kafka signalling
+
+**Context.** Phase 2 must get menu changes into the index within seconds. The
+options were dual writes (the ordering app also writes to the index), polling, or
+change data capture.
+
+**Decision.** Debezium's MongoDB connector tails the replica set's change stream.
+- **Not dual writes:** the ordering app is another system, and two writes without
+  a transaction drift apart on the first partial failure.
+- **Not polling:** it's minutes stale and reads the whole menu every interval
+  (`experiments/ingestion-freshness`).
+- `ExtractNewDocumentState` flattens each event to the document itself, plus
+  `__op`, `__collection`, `__source_ts_ms` and `__deleted`. A delete becomes a
+  record with `__deleted: true` (`delete.tombstone.handling.mode=rewrite`), so the
+  worker sees deletes as ordinary messages.
+- **JSON, not Avro**, for this one topic: the Debezium image ships no Avro
+  converter. The contract is Debezium's document shape, pinned by
+  `tests/test_indexing.py`.
+- **Snapshots are requested over Kafka** (`menu.cdc.signals`), not through a
+  signal collection in Mongo. In production the source is the ordering app's
+  Atlas cluster, and we hold read-only credentials there.
+
+**Measured.** Freshness from a Mongo write to a searchable pgvector row was
+p50 1.70 s, p95 1.90 s over 10 runs, against a 10 s target. The Kafka Connect
+worker idles at about 730 MB.
+
+### DR-23: The embedding worker is idempotent, batched and hash-skipping
+
+**Decision.** One consumer group (`embedding-worker`) reads `menu.cdc.v1` and
+`docs.ingested.v1`, and writes the `chunks` table:
+
+- **Stable chunk ids** (`menu:<id>`, `kb:<file>#<n>`, `supplier:<file>#<page>`) make
+  every write an upsert. Same commit order as DR-19: database first, offsets
+  second.
+- **Content hash:** a chunk whose text is unchanged isn't re-embedded. A full
+  re-snapshot of the menu costs zero embedding calls.
+- **Collapse per batch:** three edits of one dish in a batch become one write of
+  the final state.
+- **Batched embedding:** one request per 64 chunks, 14× the throughput of one
+  request per chunk (`experiments/embedding-batching`).
+- **The vector width is fixed at 1024** (`jina-embeddings-v3`). The worker refuses to
+  start with another provider, because vectors from two models must never share a
+  column.
+
+**Where it lives.** In `services/api` (`app/indexing/`), because it reuses the API's
+embedding providers and menu rendering. The Kafka contracts come from the `stream`
+package through the uv workspace. The `libs/` folder (DR-13) still isn't needed.
+
+**Bug found by a drill.** Category names were cached and refreshed only on an
+unknown id. A renamed category keeps its id, so the cache served the old name
+forever, even through a full reindex. The cache now expires after 60 s.
+
+### DR-24: Airflow for what must be asked, Kafka for what is told
+
+**Decision.** Airflow 3.4, one `standalone` container on LocalExecutor, with its
+metadata in the shared Postgres (its own database and role). It runs only work
+that is scheduled or batch by nature:
+
+| DAG | Why it's batch |
+|---|---|
+| `fsa_alerts`, hourly | The FSA API can't push; it has to be polled, with retries and a history of runs. It supports backfill via `{"since": ...}`. |
+| `supplier_docs`, daily | PDFs arrive as files, not events |
+| `nightly_reindex` | Reconciliation: catches what streams can't see (renamed categories, deleted files) |
+| `index_report` | **Asset-scheduled:** runs when an upstream DAG updates `pgvector://chunks`, not on a clock |
+
+The DAGs are thin. The logic lives in `stream.ingest`, which is unit-tested
+without Airflow, and DAGs only schedule it. DAGs never embed anything: they publish
+to `docs.ingested.v1`, and the one embedding worker does it. So there's one write
+path into the index, with one idempotency story.
+
+**When Airflow is the wrong tool:** anything per-event or latency-sensitive. A
+price change waiting for the next DAG run would be minutes stale. That path is
+CDC.
+
+**Measured.** Airflow idles at about 1 GB. The full phase 2 stack (core, stream,
+cdc, batch) runs at about 3.4 GB against a 6–7 GB estimate.
