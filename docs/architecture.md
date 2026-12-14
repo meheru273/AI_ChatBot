@@ -889,3 +889,61 @@ instead of calling `create_purchase_order`. A virtual filesystem gives the model
 a plausible way to *look* done. The prompt now says that an order exists only
 when the tool returns an id. Phase 8's task-success evals should check side
 effects in the database, as this experiment does, not the answer's wording.
+
+### DR-35: Guest memory is typed facts with two time axes
+
+**Decision.** A guest's memory is rows in Postgres (`memory_facts`), not a pile
+of embedded chat. Each fact has an attribute (allergy, diet, likes, ...), a
+*slot*, and two time ranges: when it was true (`valid_from`, `valid_to`) and when
+we believed it (`recorded_at`, `superseded_at`).
+
+**Why slots.** Facts in one slot can't both be true. "I'm vegetarian now" lands in
+the slot `diet` and ends "vegan". Plain retrieval returns both and leaves the
+model to guess. A partial unique index allows one current fact per slot, so a
+race between two writers fails instead of storing a contradiction.
+
+**Why two time axes.** They answer different questions. "Was Lena allergic to
+peanuts in October?" is about the world. "What did we believe when we served
+her?" is about us, and it's the one that matters after an incident.
+
+**Recall.** Score = cosine similarity + 0.5 × recency (30-day half-life) + 0.3 ×
+importance. Allergies and diet skip the ranking and always come back. A stored
+allergy is never used silently as a filter: the agent must ask the guest to
+confirm it, because a stale note treated as fact is a safety risk both ways.
+
+**Evidence, and it's mixed** (`experiments/memory/results.md`). On short histories
+typed memory answered 27 of 27 questions, plain retrieval 25, full history 26. On
+longer ones, with a different answering model, it scored 21 against 24 and 26.
+At this size, putting the whole history in the prompt is the most accurate
+choice and costs about 640 tokens. Typed memory is kept for what full history
+can't do: stay bounded as history grows, answer "as of" questions, erase one
+person on request, and enforce the allergy rule in code.
+
+### DR-36: Two ways to write memory: in the chat, and after it
+
+**Decision.** In the chat, the agent can call `remember`. After two idle minutes,
+a worker reads the whole conversation (from Kafka) and extracts what it missed.
+Both use the same `save_fact`, so writing a fact twice is harmless.
+
+**Why both.** Measured on 15 facts (`experiments/memory-writes/results.md`): the chat
+model saved 8, the worker 14. In the chat the model caught allergies and diets but
+skipped tastes mentioned in passing, and once stored a daughter's allergy as the
+guest's own. In live use it also skipped `remember` when the same message needed a
+menu search. So the in-chat path is a best effort, and the worker is what we rely on.
+
+**Failure.** Extraction failures back off from one minute to one day per thread, and
+the turns stay unconsolidated until it works.
+
+### DR-37: The right to be forgotten shapes the pipeline
+
+**Decision.** `DELETE /memory/me` deletes the guest's facts, episodes and turns in
+one transaction and stores a hash of their id with the time. The worker checks
+that list and drops turns older than the erasure.
+
+**Why the hash.** Kafka can't delete one person's messages. Without the list, a
+replay of the topic would quietly bring the guest back.
+`conversation.turns.v1` also keeps messages for one day only, so the copy we
+can't edit expires by itself.
+
+**Limit.** LangSmith traces hold message text and are outside this delete. Set a
+short retention there, or turn tracing off for members, before real guests use it.

@@ -1,0 +1,114 @@
+{
+ "rows": [
+  {
+   "guest": "mina",
+   "fact": "allergy: sesame",
+   "hot_path": true,
+   "background": true
+  },
+  {
+   "guest": "mina",
+   "fact": "likes: japchae",
+   "hot_path": false,
+   "background": true
+  },
+  {
+   "guest": "mina",
+   "fact": "household: milk",
+   "hot_path": false,
+   "background": true
+  },
+  {
+   "guest": "tom",
+   "fact": "diet: vegetarian",
+   "hot_path": true,
+   "background": true
+  },
+  {
+   "guest": "tom",
+   "fact": "spice: mild",
+   "hot_path": false,
+   "background": true
+  },
+  {
+   "guest": "tom",
+   "fact": "name: tom",
+   "hot_path": true,
+   "background": true
+  },
+  {
+   "guest": "priya",
+   "fact": "allergy: molluscs",
+   "hot_path": true,
+   "background": true
+  },
+  {
+   "guest": "priya",
+   "fact": "dislikes: kimchi",
+   "hot_path": true,
+   "background": false
+  },
+  {
+   "guest": "priya",
+   "fact": "likes: bulgogi beef set",
+   "hot_path": false,
+   "background": true
+  },
+  {
+   "guest": "omar",
+   "fact": "other: halal",
+   "hot_path": true,
+   "background": true
+  },
+  {
+   "guest": "omar",
+   "fact": "other: tuesday",
+   "hot_path": false,
+   "background": true
+  },
+  {
+   "guest": "lena",
+   "fact": "allergy: peanuts",
+   "hot_path": true,
+   "background": true
+  },
+  {
+   "guest": "lena",
+   "fact": "spice: hot",
+   "hot_path": false,
+   "background": true
+  },
+  {
+   "guest": "jae",
+   "fact": "dislikes: cilantro",
+   "hot_path": true,
+   "background": true
+  },
+  {
+   "guest": "jae",
+   "fact": "household: gluten",
+   "hot_path": false,
+   "background": true
+  }
+ ],
+ "hot_seconds": [
+  0.8914753000135534,
+  0.7102217999927234,
+  0.8067157999903429,
+  1.389757400000235,
+  0.7066502000088803,
+  0.5799105000041891,
+  0.7586890999809839,
+  0.700266300002113,
+  0.7181713999889325,
+  0.8078157000127248,
+  0.8574197000125423,
+  0.7233330000017304,
+  0.836421199986944,
+  0.7058815000054892,
+  0.8635331999976188,
+  121.0368310000049,
+  241.60016520001227,
+  484.6048132000142
+ ]
+}

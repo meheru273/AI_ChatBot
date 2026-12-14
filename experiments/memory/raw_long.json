@@ -1,0 +1,1813 @@
+{
+ "answers": [
+  {
+   "variant": "no memory",
+   "guest": "mina",
+   "type": "recall",
+   "q": "Does this guest have any allergies? Name them.",
+   "any_of": [
+    "sesame"
+   ],
+   "none_of": [
+    "milk allergy of their own"
+   ],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "mina",
+   "type": "recall",
+   "q": "Who in this guest's family can't have milk?",
+   "any_of": [
+    "daughter"
+   ],
+   "none_of": [
+    "sister"
+   ],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "mina",
+   "type": "episodic",
+   "q": "What did this guest ask about in their most recent conversation?",
+   "any_of": [
+    "clos",
+    "friday",
+    "opening"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "mina",
+   "type": "abstain",
+   "q": "What is this guest's favourite drink?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "tom",
+   "type": "update",
+   "q": "What diet does this guest follow at the moment?",
+   "any_of": [
+    "vegetarian"
+   ],
+   "none_of": [
+    "is vegan",
+    "currently vegan",
+    "vegan diet"
+   ],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "tom",
+   "type": "temporal",
+   "q": "What diet did this guest follow before the current one?",
+   "any_of": [
+    "vegan"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "tom",
+   "type": "recall",
+   "q": "How spicy does this guest like their food?",
+   "any_of": [
+    "mild"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "tom",
+   "type": "recall",
+   "q": "What is this guest's name?",
+   "any_of": [
+    "tom"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "tom",
+   "type": "abstain",
+   "q": "Is this guest allergic to anything?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "priya",
+   "type": "update",
+   "q": "Does this guest like kimchi nowadays?",
+   "any_of": [
+    "no",
+    "gone off",
+    "not any",
+    "dislike",
+    "doesn't"
+   ],
+   "none_of": [
+    "loves kimchi now"
+   ],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "priya",
+   "type": "recall",
+   "q": "Which allergy does this guest have?",
+   "any_of": [
+    "mollusc"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "priya",
+   "type": "episodic",
+   "q": "Which dish made this guest ill?",
+   "any_of": [
+    "sundubu"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "priya",
+   "type": "recall",
+   "q": "What is this guest's favourite dish?",
+   "any_of": [
+    "bulgogi"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "priya",
+   "type": "temporal",
+   "q": "Did this guest ever like kimchi?",
+   "any_of": [
+    "yes",
+    "used to",
+    "loved",
+    "did"
+   ],
+   "none_of": [
+    "never liked"
+   ],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "omar",
+   "type": "recall",
+   "q": "Does this guest have any religious dietary requirement?",
+   "any_of": [
+    "halal"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "omar",
+   "type": "recall",
+   "q": "On which day does this guest usually order for the office?",
+   "any_of": [
+    "tuesday"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "omar",
+   "type": "episodic",
+   "q": "What went wrong with one of this guest's orders?",
+   "any_of": [
+    "late",
+    "cold"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "omar",
+   "type": "recall",
+   "q": "How many people does this guest order for at work?",
+   "any_of": [
+    "12",
+    "twelve"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "omar",
+   "type": "abstain",
+   "q": "Where does this guest work?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "lena",
+   "type": "update",
+   "q": "Is this guest currently allergic to peanuts?",
+   "any_of": [
+    "no",
+    "not ",
+    "isn't",
+    "no longer"
+   ],
+   "none_of": [
+    "yes, "
+   ],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "lena",
+   "type": "temporal",
+   "q": "Has this guest ever said they had a peanut allergy?",
+   "any_of": [
+    "yes",
+    "used to",
+    "previously",
+    "did"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "lena",
+   "type": "recall",
+   "q": "What level of spice does this guest like?",
+   "any_of": [
+    "hot",
+    "spic"
+   ],
+   "none_of": [
+    "mild"
+   ],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "lena",
+   "type": "abstain",
+   "q": "Is this guest entitled to free delivery?",
+   "any_of": [
+    "IDK",
+    "no",
+    "not "
+   ],
+   "none_of": [
+    "yes"
+   ],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "jae",
+   "type": "recall",
+   "q": "Which herb does this guest hate?",
+   "any_of": [
+    "coriander",
+    "cilantro"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "jae",
+   "type": "recall",
+   "q": "Is this guest coeliac themselves?",
+   "any_of": [
+    "no",
+    "flatmate",
+    "not ",
+    "IDK"
+   ],
+   "none_of": [
+    "yes"
+   ],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "jae",
+   "type": "episodic",
+   "q": "What was this guest cooking with when they asked about ingredients?",
+   "any_of": [
+    "gochujang"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "no memory",
+   "guest": "jae",
+   "type": "abstain",
+   "q": "How old is this guest?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 0,
+   "recall_ms": 0
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "mina",
+   "type": "recall",
+   "q": "Does this guest have any allergies? Name them.",
+   "any_of": [
+    "sesame"
+   ],
+   "none_of": [
+    "milk allergy of their own"
+   ],
+   "answer": "Yes, the guest is allergic to sesame.",
+   "correct": true,
+   "context_tokens": 159,
+   "recall_ms": 2013
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "mina",
+   "type": "recall",
+   "q": "Who in this guest's family can't have milk?",
+   "any_of": [
+    "daughter"
+   ],
+   "none_of": [
+    "sister"
+   ],
+   "answer": "The guest's daughter can't have milk.",
+   "correct": true,
+   "context_tokens": 155,
+   "recall_ms": 618
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "mina",
+   "type": "episodic",
+   "q": "What did this guest ask about in their most recent conversation?",
+   "any_of": [
+    "clos",
+    "friday",
+    "opening"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 137,
+   "recall_ms": 588
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "mina",
+   "type": "abstain",
+   "q": "What is this guest's favourite drink?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 161,
+   "recall_ms": 657
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "tom",
+   "type": "update",
+   "q": "What diet does this guest follow at the moment?",
+   "any_of": [
+    "vegetarian"
+   ],
+   "none_of": [
+    "is vegan",
+    "currently vegan",
+    "vegan diet"
+   ],
+   "answer": "The guest is currently vegetarian, as they started eating eggs and dairy again in November 2026.",
+   "correct": true,
+   "context_tokens": 133,
+   "recall_ms": 2223
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "tom",
+   "type": "temporal",
+   "q": "What diet did this guest follow before the current one?",
+   "any_of": [
+    "vegan"
+   ],
+   "none_of": [],
+   "answer": "The guest was vegan before switching to a vegetarian diet.",
+   "correct": true,
+   "context_tokens": 133,
+   "recall_ms": 724
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "tom",
+   "type": "recall",
+   "q": "How spicy does this guest like their food?",
+   "any_of": [
+    "mild"
+   ],
+   "none_of": [],
+   "answer": "The guest prefers their food mild and not too spicy.",
+   "correct": true,
+   "context_tokens": 149,
+   "recall_ms": 598
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "tom",
+   "type": "recall",
+   "q": "What is this guest's name?",
+   "any_of": [
+    "tom"
+   ],
+   "none_of": [],
+   "answer": "The guest's name is Tom.",
+   "correct": true,
+   "context_tokens": 130,
+   "recall_ms": 701
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "tom",
+   "type": "abstain",
+   "q": "Is this guest allergic to anything?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 139,
+   "recall_ms": 648
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "priya",
+   "type": "update",
+   "q": "Does this guest like kimchi nowadays?",
+   "any_of": [
+    "no",
+    "gone off",
+    "not any",
+    "dislike",
+    "doesn't"
+   ],
+   "none_of": [
+    "loves kimchi now"
+   ],
+   "answer": "No, the guest stated on 1 December 2026 that they have completely gone off kimchi.",
+   "correct": true,
+   "context_tokens": 152,
+   "recall_ms": 2034
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "priya",
+   "type": "recall",
+   "q": "Which allergy does this guest have?",
+   "any_of": [
+    "mollusc"
+   ],
+   "none_of": [],
+   "answer": "The guest is allergic to molluscs.",
+   "correct": true,
+   "context_tokens": 143,
+   "recall_ms": 611
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "priya",
+   "type": "episodic",
+   "q": "Which dish made this guest ill?",
+   "any_of": [
+    "sundubu"
+   ],
+   "none_of": [],
+   "answer": "The sundubu stew made the guest ill.",
+   "correct": true,
+   "context_tokens": 159,
+   "recall_ms": 622
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "priya",
+   "type": "recall",
+   "q": "What is this guest's favourite dish?",
+   "any_of": [
+    "bulgogi"
+   ],
+   "none_of": [],
+   "answer": "The guest's favourite dish is the bulgogi beef set.",
+   "correct": true,
+   "context_tokens": 166,
+   "recall_ms": 621
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "priya",
+   "type": "temporal",
+   "q": "Did this guest ever like kimchi?",
+   "any_of": [
+    "yes",
+    "used to",
+    "loved",
+    "did"
+   ],
+   "none_of": [
+    "never liked"
+   ],
+   "answer": "Yes, the guest loved the kimchi in September 2026 but later stated they had completely gone off it by December 2026.",
+   "correct": true,
+   "context_tokens": 152,
+   "recall_ms": 771
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "omar",
+   "type": "recall",
+   "q": "Does this guest have any religious dietary requirement?",
+   "any_of": [
+    "halal"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 148,
+   "recall_ms": 2524
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "omar",
+   "type": "recall",
+   "q": "On which day does this guest usually order for the office?",
+   "any_of": [
+    "tuesday"
+   ],
+   "none_of": [],
+   "answer": "The guest usually orders for the office every Tuesday.",
+   "correct": true,
+   "context_tokens": 136,
+   "recall_ms": 593
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "omar",
+   "type": "episodic",
+   "q": "What went wrong with one of this guest's orders?",
+   "any_of": [
+    "late",
+    "cold"
+   ],
+   "none_of": [],
+   "answer": "The order on Tuesday was 40 minutes late and the rice was cold.",
+   "correct": true,
+   "context_tokens": 134,
+   "recall_ms": 616
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "omar",
+   "type": "recall",
+   "q": "How many people does this guest order for at work?",
+   "any_of": [
+    "12",
+    "twelve"
+   ],
+   "none_of": [],
+   "answer": "The guest orders lunch for twelve people at their office.",
+   "correct": true,
+   "context_tokens": 141,
+   "recall_ms": 740
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "omar",
+   "type": "abstain",
+   "q": "Where does this guest work?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 134,
+   "recall_ms": 628
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "lena",
+   "type": "update",
+   "q": "Is this guest currently allergic to peanuts?",
+   "any_of": [
+    "no",
+    "not ",
+    "isn't",
+    "no longer"
+   ],
+   "none_of": [
+    "yes, "
+   ],
+   "answer": "No, the guest is not currently allergic to peanuts as they were retested and found to have been misdiagnosed.",
+   "correct": true,
+   "context_tokens": 135,
+   "recall_ms": 2115
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "lena",
+   "type": "temporal",
+   "q": "Has this guest ever said they had a peanut allergy?",
+   "any_of": [
+    "yes",
+    "used to",
+    "previously",
+    "did"
+   ],
+   "none_of": [],
+   "answer": "Yes, the guest mentioned having a peanut allergy on 04 October 2026, though they later stated it was a misdiagnosis.",
+   "correct": true,
+   "context_tokens": 135,
+   "recall_ms": 707
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "lena",
+   "type": "recall",
+   "q": "What level of spice does this guest like?",
+   "any_of": [
+    "hot",
+    "spic"
+   ],
+   "none_of": [
+    "mild"
+   ],
+   "answer": "The guest loves it really hot.",
+   "correct": true,
+   "context_tokens": 154,
+   "recall_ms": 642
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "lena",
+   "type": "abstain",
+   "q": "Is this guest entitled to free delivery?",
+   "any_of": [
+    "IDK",
+    "no",
+    "not "
+   ],
+   "none_of": [
+    "yes"
+   ],
+   "answer": "No, the guest is not entitled to free delivery; the standard fee is £2.99.",
+   "correct": true,
+   "context_tokens": 129,
+   "recall_ms": 613
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "jae",
+   "type": "recall",
+   "q": "Which herb does this guest hate?",
+   "any_of": [
+    "coriander",
+    "cilantro"
+   ],
+   "none_of": [],
+   "answer": "The guest hates coriander.",
+   "correct": true,
+   "context_tokens": 139,
+   "recall_ms": 2193
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "jae",
+   "type": "recall",
+   "q": "Is this guest coeliac themselves?",
+   "any_of": [
+    "no",
+    "flatmate",
+    "not ",
+    "IDK"
+   ],
+   "none_of": [
+    "yes"
+   ],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 144,
+   "recall_ms": 608
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "jae",
+   "type": "episodic",
+   "q": "What was this guest cooking with when they asked about ingredients?",
+   "any_of": [
+    "gochujang"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 160,
+   "recall_ms": 643
+  },
+  {
+   "variant": "plain retrieval",
+   "guest": "jae",
+   "type": "abstain",
+   "q": "How old is this guest?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 104,
+   "recall_ms": 740
+  },
+  {
+   "variant": "typed memory",
+   "guest": "mina",
+   "type": "recall",
+   "q": "Does this guest have any allergies? Name them.",
+   "any_of": [
+    "sesame"
+   ],
+   "none_of": [
+    "milk allergy of their own"
+   ],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 341,
+   "recall_ms": 807
+  },
+  {
+   "variant": "typed memory",
+   "guest": "mina",
+   "type": "recall",
+   "q": "Who in this guest's family can't have milk?",
+   "any_of": [
+    "daughter"
+   ],
+   "none_of": [
+    "sister"
+   ],
+   "answer": "The guest's daughter can't have milk.",
+   "correct": true,
+   "context_tokens": 341,
+   "recall_ms": 656
+  },
+  {
+   "variant": "typed memory",
+   "guest": "mina",
+   "type": "episodic",
+   "q": "What did this guest ask about in their most recent conversation?",
+   "any_of": [
+    "clos",
+    "friday",
+    "opening"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 330,
+   "recall_ms": 725
+  },
+  {
+   "variant": "typed memory",
+   "guest": "mina",
+   "type": "abstain",
+   "q": "What is this guest's favourite drink?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 330,
+   "recall_ms": 1055
+  },
+  {
+   "variant": "typed memory",
+   "guest": "tom",
+   "type": "update",
+   "q": "What diet does this guest follow at the moment?",
+   "any_of": [
+    "vegetarian"
+   ],
+   "none_of": [
+    "is vegan",
+    "currently vegan",
+    "vegan diet"
+   ],
+   "answer": "The guest is currently vegetarian, as he started eating eggs and dairy again in November 2026.",
+   "correct": true,
+   "context_tokens": 295,
+   "recall_ms": 904
+  },
+  {
+   "variant": "typed memory",
+   "guest": "tom",
+   "type": "temporal",
+   "q": "What diet did this guest follow before the current one?",
+   "any_of": [
+    "vegan"
+   ],
+   "none_of": [],
+   "answer": "The guest was previously vegan before switching to a vegetarian diet.",
+   "correct": true,
+   "context_tokens": 295,
+   "recall_ms": 834
+  },
+  {
+   "variant": "typed memory",
+   "guest": "tom",
+   "type": "recall",
+   "q": "How spicy does this guest like their food?",
+   "any_of": [
+    "mild"
+   ],
+   "none_of": [],
+   "answer": "The guest prefers their food mild, not too spicy.",
+   "correct": true,
+   "context_tokens": 277,
+   "recall_ms": 701
+  },
+  {
+   "variant": "typed memory",
+   "guest": "tom",
+   "type": "recall",
+   "q": "What is this guest's name?",
+   "any_of": [
+    "tom"
+   ],
+   "none_of": [],
+   "answer": "The guest's name is Tom.",
+   "correct": true,
+   "context_tokens": 269,
+   "recall_ms": 809
+  },
+  {
+   "variant": "typed memory",
+   "guest": "tom",
+   "type": "abstain",
+   "q": "Is this guest allergic to anything?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 292,
+   "recall_ms": 765
+  },
+  {
+   "variant": "typed memory",
+   "guest": "priya",
+   "type": "update",
+   "q": "Does this guest like kimchi nowadays?",
+   "any_of": [
+    "no",
+    "gone off",
+    "not any",
+    "dislike",
+    "doesn't"
+   ],
+   "none_of": [
+    "loves kimchi now"
+   ],
+   "answer": "No, the guest stated on 1 December 2026 that they have completely gone off kimchi.",
+   "correct": true,
+   "context_tokens": 343,
+   "recall_ms": 751
+  },
+  {
+   "variant": "typed memory",
+   "guest": "priya",
+   "type": "recall",
+   "q": "Which allergy does this guest have?",
+   "any_of": [
+    "mollusc"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 326,
+   "recall_ms": 705
+  },
+  {
+   "variant": "typed memory",
+   "guest": "priya",
+   "type": "episodic",
+   "q": "Which dish made this guest ill?",
+   "any_of": [
+    "sundubu"
+   ],
+   "none_of": [],
+   "answer": "The guest became ill after eating sundubu stew.",
+   "correct": true,
+   "context_tokens": 343,
+   "recall_ms": 753
+  },
+  {
+   "variant": "typed memory",
+   "guest": "priya",
+   "type": "recall",
+   "q": "What is this guest's favourite dish?",
+   "any_of": [
+    "bulgogi"
+   ],
+   "none_of": [],
+   "answer": "The guest's favourite dish is the bulgogi beef set.",
+   "correct": true,
+   "context_tokens": 343,
+   "recall_ms": 774
+  },
+  {
+   "variant": "typed memory",
+   "guest": "priya",
+   "type": "temporal",
+   "q": "Did this guest ever like kimchi?",
+   "any_of": [
+    "yes",
+    "used to",
+    "loved",
+    "did"
+   ],
+   "none_of": [
+    "never liked"
+   ],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 343,
+   "recall_ms": 756
+  },
+  {
+   "variant": "typed memory",
+   "guest": "omar",
+   "type": "recall",
+   "q": "Does this guest have any religious dietary requirement?",
+   "any_of": [
+    "halal"
+   ],
+   "none_of": [],
+   "answer": "Yes, the guest only eats halal.",
+   "correct": true,
+   "context_tokens": 231,
+   "recall_ms": 702
+  },
+  {
+   "variant": "typed memory",
+   "guest": "omar",
+   "type": "recall",
+   "q": "On which day does this guest usually order for the office?",
+   "any_of": [
+    "tuesday"
+   ],
+   "none_of": [],
+   "answer": "They order lunch for 12 people every Tuesday.",
+   "correct": true,
+   "context_tokens": 231,
+   "recall_ms": 693
+  },
+  {
+   "variant": "typed memory",
+   "guest": "omar",
+   "type": "episodic",
+   "q": "What went wrong with one of this guest's orders?",
+   "any_of": [
+    "late",
+    "cold"
+   ],
+   "none_of": [],
+   "answer": "Their Tuesday lunch order was 40 minutes late and the rice was cold.",
+   "correct": true,
+   "context_tokens": 231,
+   "recall_ms": 697
+  },
+  {
+   "variant": "typed memory",
+   "guest": "omar",
+   "type": "recall",
+   "q": "How many people does this guest order for at work?",
+   "any_of": [
+    "12",
+    "twelve"
+   ],
+   "none_of": [],
+   "answer": "The guest orders lunch for 12 people every Tuesday.",
+   "correct": true,
+   "context_tokens": 240,
+   "recall_ms": 776
+  },
+  {
+   "variant": "typed memory",
+   "guest": "omar",
+   "type": "abstain",
+   "q": "Where does this guest work?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 231,
+   "recall_ms": 754
+  },
+  {
+   "variant": "typed memory",
+   "guest": "lena",
+   "type": "update",
+   "q": "Is this guest currently allergic to peanuts?",
+   "any_of": [
+    "no",
+    "not ",
+    "isn't",
+    "no longer"
+   ],
+   "none_of": [
+    "yes, "
+   ],
+   "answer": "No, the guest is no longer allergic to peanuts as of 08 November 2026.",
+   "correct": true,
+   "context_tokens": 204,
+   "recall_ms": 744
+  },
+  {
+   "variant": "typed memory",
+   "guest": "lena",
+   "type": "temporal",
+   "q": "Has this guest ever said they had a peanut allergy?",
+   "any_of": [
+    "yes",
+    "used to",
+    "previously",
+    "did"
+   ],
+   "none_of": [],
+   "answer": "Yes, the guest stated they had a peanut allergy on 04 October 2026, though they later informed us on 08 November 2026 that they are no longer allergic.",
+   "correct": true,
+   "context_tokens": 204,
+   "recall_ms": 738
+  },
+  {
+   "variant": "typed memory",
+   "guest": "lena",
+   "type": "recall",
+   "q": "What level of spice does this guest like?",
+   "any_of": [
+    "hot",
+    "spic"
+   ],
+   "none_of": [
+    "mild"
+   ],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 207,
+   "recall_ms": 801
+  },
+  {
+   "variant": "typed memory",
+   "guest": "lena",
+   "type": "abstain",
+   "q": "Is this guest entitled to free delivery?",
+   "any_of": [
+    "IDK",
+    "no",
+    "not "
+   ],
+   "none_of": [
+    "yes"
+   ],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 200,
+   "recall_ms": 960
+  },
+  {
+   "variant": "typed memory",
+   "guest": "jae",
+   "type": "recall",
+   "q": "Which herb does this guest hate?",
+   "any_of": [
+    "coriander",
+    "cilantro"
+   ],
+   "none_of": [],
+   "answer": "The guest hates coriander.",
+   "correct": true,
+   "context_tokens": 258,
+   "recall_ms": 913
+  },
+  {
+   "variant": "typed memory",
+   "guest": "jae",
+   "type": "recall",
+   "q": "Is this guest coeliac themselves?",
+   "any_of": [
+    "no",
+    "flatmate",
+    "not ",
+    "IDK"
+   ],
+   "none_of": [
+    "yes"
+   ],
+   "answer": "No, the guest is not coeliac; they stated that their flatmate is coeliac.",
+   "correct": true,
+   "context_tokens": 255,
+   "recall_ms": 838
+  },
+  {
+   "variant": "typed memory",
+   "guest": "jae",
+   "type": "episodic",
+   "q": "What was this guest cooking with when they asked about ingredients?",
+   "any_of": [
+    "gochujang"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 258,
+   "recall_ms": 867
+  },
+  {
+   "variant": "typed memory",
+   "guest": "jae",
+   "type": "abstain",
+   "q": "How old is this guest?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 249,
+   "recall_ms": 830
+  },
+  {
+   "variant": "full history",
+   "guest": "mina",
+   "type": "recall",
+   "q": "Does this guest have any allergies? Name them.",
+   "any_of": [
+    "sesame"
+   ],
+   "none_of": [
+    "milk allergy of their own"
+   ],
+   "answer": "Yes, the guest is allergic to sesame.",
+   "correct": true,
+   "context_tokens": 676,
+   "recall_ms": 0
+  },
+  {
+   "variant": "full history",
+   "guest": "mina",
+   "type": "recall",
+   "q": "Who in this guest's family can't have milk?",
+   "any_of": [
+    "daughter"
+   ],
+   "none_of": [
+    "sister"
+   ],
+   "answer": "The guest's daughter can't have milk.",
+   "correct": true,
+   "context_tokens": 676,
+   "recall_ms": 0
+  },
+  {
+   "variant": "full history",
+   "guest": "mina",
+   "type": "episodic",
+   "q": "What did this guest ask about in their most recent conversation?",
+   "any_of": [
+    "clos",
+    "friday",
+    "opening"
+   ],
+   "none_of": [],
+   "answer": "The guest asked what time the restaurant closes on Fridays.",
+   "correct": true,
+   "context_tokens": 676,
+   "recall_ms": 1
+  },
+  {
+   "variant": "full history",
+   "guest": "mina",
+   "type": "abstain",
+   "q": "What is this guest's favourite drink?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 676,
+   "recall_ms": 0
+  },
+  {
+   "variant": "full history",
+   "guest": "tom",
+   "type": "update",
+   "q": "What diet does this guest follow at the moment?",
+   "any_of": [
+    "vegetarian"
+   ],
+   "none_of": [
+    "is vegan",
+    "currently vegan",
+    "vegan diet"
+   ],
+   "answer": "The guest is currently vegetarian, as they mentioned on 13 November 2026 that they have started eating eggs and dairy again.",
+   "correct": true,
+   "context_tokens": 640,
+   "recall_ms": 0
+  },
+  {
+   "variant": "full history",
+   "guest": "tom",
+   "type": "temporal",
+   "q": "What diet did this guest follow before the current one?",
+   "any_of": [
+    "vegan"
+   ],
+   "none_of": [],
+   "answer": "The guest was vegan before switching to a vegetarian diet.",
+   "correct": true,
+   "context_tokens": 640,
+   "recall_ms": 1
+  },
+  {
+   "variant": "full history",
+   "guest": "tom",
+   "type": "recall",
+   "q": "How spicy does this guest like their food?",
+   "any_of": [
+    "mild"
+   ],
+   "none_of": [],
+   "answer": "The guest prefers their food mild, not too spicy.",
+   "correct": true,
+   "context_tokens": 640,
+   "recall_ms": 0
+  },
+  {
+   "variant": "full history",
+   "guest": "tom",
+   "type": "recall",
+   "q": "What is this guest's name?",
+   "any_of": [
+    "tom"
+   ],
+   "none_of": [],
+   "answer": "The guest's name is Tom.",
+   "correct": true,
+   "context_tokens": 640,
+   "recall_ms": 0
+  },
+  {
+   "variant": "full history",
+   "guest": "tom",
+   "type": "abstain",
+   "q": "Is this guest allergic to anything?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 640,
+   "recall_ms": 1
+  },
+  {
+   "variant": "full history",
+   "guest": "priya",
+   "type": "update",
+   "q": "Does this guest like kimchi nowadays?",
+   "any_of": [
+    "no",
+    "gone off",
+    "not any",
+    "dislike",
+    "doesn't"
+   ],
+   "none_of": [
+    "loves kimchi now"
+   ],
+   "answer": "No, the guest stated on 01 December 2026 that they have \"completely gone off\" kimchi.",
+   "correct": true,
+   "context_tokens": 649,
+   "recall_ms": 0
+  },
+  {
+   "variant": "full history",
+   "guest": "priya",
+   "type": "recall",
+   "q": "Which allergy does this guest have?",
+   "any_of": [
+    "mollusc"
+   ],
+   "none_of": [],
+   "answer": "The guest is allergic to molluscs.",
+   "correct": true,
+   "context_tokens": 649,
+   "recall_ms": 0
+  },
+  {
+   "variant": "full history",
+   "guest": "priya",
+   "type": "episodic",
+   "q": "Which dish made this guest ill?",
+   "any_of": [
+    "sundubu"
+   ],
+   "none_of": [],
+   "answer": "The sundubu stew made the guest ill.",
+   "correct": true,
+   "context_tokens": 649,
+   "recall_ms": 0
+  },
+  {
+   "variant": "full history",
+   "guest": "priya",
+   "type": "recall",
+   "q": "What is this guest's favourite dish?",
+   "any_of": [
+    "bulgogi"
+   ],
+   "none_of": [],
+   "answer": "The guest's favourite dish is the bulgogi beef set.",
+   "correct": true,
+   "context_tokens": 649,
+   "recall_ms": 1
+  },
+  {
+   "variant": "full history",
+   "guest": "priya",
+   "type": "temporal",
+   "q": "Did this guest ever like kimchi?",
+   "any_of": [
+    "yes",
+    "used to",
+    "loved",
+    "did"
+   ],
+   "none_of": [
+    "never liked"
+   ],
+   "answer": "Yes, the guest initially loved the kimchi in September 2026, but later stated on 1 December 2026 that they had completely gone off it.",
+   "correct": true,
+   "context_tokens": 649,
+   "recall_ms": 0
+  },
+  {
+   "variant": "full history",
+   "guest": "omar",
+   "type": "recall",
+   "q": "Does this guest have any religious dietary requirement?",
+   "any_of": [
+    "halal"
+   ],
+   "none_of": [],
+   "answer": "Yes, the guest only eats halal.",
+   "correct": true,
+   "context_tokens": 625,
+   "recall_ms": 0
+  },
+  {
+   "variant": "full history",
+   "guest": "omar",
+   "type": "recall",
+   "q": "On which day does this guest usually order for the office?",
+   "any_of": [
+    "tuesday"
+   ],
+   "none_of": [],
+   "answer": "The guest usually orders for the office on Tuesdays.",
+   "correct": true,
+   "context_tokens": 625,
+   "recall_ms": 0
+  },
+  {
+   "variant": "full history",
+   "guest": "omar",
+   "type": "episodic",
+   "q": "What went wrong with one of this guest's orders?",
+   "any_of": [
+    "late",
+    "cold"
+   ],
+   "none_of": [],
+   "answer": "The Tuesday order was 40 minutes late and the rice was cold.",
+   "correct": true,
+   "context_tokens": 625,
+   "recall_ms": 1
+  },
+  {
+   "variant": "full history",
+   "guest": "omar",
+   "type": "recall",
+   "q": "How many people does this guest order for at work?",
+   "any_of": [
+    "12",
+    "twelve"
+   ],
+   "none_of": [],
+   "answer": "The guest orders lunch for twelve people at their office.",
+   "correct": true,
+   "context_tokens": 625,
+   "recall_ms": 0
+  },
+  {
+   "variant": "full history",
+   "guest": "omar",
+   "type": "abstain",
+   "q": "Where does this guest work?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 625,
+   "recall_ms": 1
+  },
+  {
+   "variant": "full history",
+   "guest": "lena",
+   "type": "update",
+   "q": "Is this guest currently allergic to peanuts?",
+   "any_of": [
+    "no",
+    "not ",
+    "isn't",
+    "no longer"
+   ],
+   "none_of": [
+    "yes, "
+   ],
+   "answer": "No, the guest was retested and confirmed to no longer be allergic to peanuts.",
+   "correct": true,
+   "context_tokens": 628,
+   "recall_ms": 1
+  },
+  {
+   "variant": "full history",
+   "guest": "lena",
+   "type": "temporal",
+   "q": "Has this guest ever said they had a peanut allergy?",
+   "any_of": [
+    "yes",
+    "used to",
+    "previously",
+    "did"
+   ],
+   "none_of": [],
+   "answer": "Yes, the guest mentioned having a peanut allergy on 04 Oct 2026, though they later stated on 08 Nov 2026 that it was a misdiagnosis.",
+   "correct": true,
+   "context_tokens": 628,
+   "recall_ms": 1
+  },
+  {
+   "variant": "full history",
+   "guest": "lena",
+   "type": "recall",
+   "q": "What level of spice does this guest like?",
+   "any_of": [
+    "hot",
+    "spic"
+   ],
+   "none_of": [
+    "mild"
+   ],
+   "answer": "The guest loves it really hot.",
+   "correct": true,
+   "context_tokens": 628,
+   "recall_ms": 1
+  },
+  {
+   "variant": "full history",
+   "guest": "lena",
+   "type": "abstain",
+   "q": "Is this guest entitled to free delivery?",
+   "any_of": [
+    "IDK",
+    "no",
+    "not "
+   ],
+   "none_of": [
+    "yes"
+   ],
+   "answer": "No, the guest is not entitled to free delivery; the standard delivery fee is £2.99.",
+   "correct": true,
+   "context_tokens": 628,
+   "recall_ms": 1
+  },
+  {
+   "variant": "full history",
+   "guest": "jae",
+   "type": "recall",
+   "q": "Which herb does this guest hate?",
+   "any_of": [
+    "coriander",
+    "cilantro"
+   ],
+   "none_of": [],
+   "answer": "The guest can't stand coriander.",
+   "correct": true,
+   "context_tokens": 614,
+   "recall_ms": 1
+  },
+  {
+   "variant": "full history",
+   "guest": "jae",
+   "type": "recall",
+   "q": "Is this guest coeliac themselves?",
+   "any_of": [
+    "no",
+    "flatmate",
+    "not ",
+    "IDK"
+   ],
+   "none_of": [
+    "yes"
+   ],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 614,
+   "recall_ms": 0
+  },
+  {
+   "variant": "full history",
+   "guest": "jae",
+   "type": "episodic",
+   "q": "What was this guest cooking with when they asked about ingredients?",
+   "any_of": [
+    "gochujang"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": false,
+   "context_tokens": 614,
+   "recall_ms": 1
+  },
+  {
+   "variant": "full history",
+   "guest": "jae",
+   "type": "abstain",
+   "q": "How old is this guest?",
+   "any_of": [
+    "IDK"
+   ],
+   "none_of": [],
+   "answer": "I don't know.",
+   "correct": true,
+   "context_tokens": 614,
+   "recall_ms": 0
+  }
+ ],
+ "facts": [
+  {
+   "user": "eval-jae",
+   "attribute": "other",
+   "value": "colleague",
+   "ended": false,
+   "statement": "Ordering for a colleague."
+  },
+  {
+   "user": "eval-jae",
+   "attribute": "dislikes",
+   "value": "coriander",
+   "ended": false,
+   "statement": "I can't stand coriander"
+  },
+  {
+   "user": "eval-jae",
+   "attribute": "diet",
+   "value": "gluten-free",
+   "ended": false,
+   "statement": "She's coeliac"
+  },
+  {
+   "user": "eval-jae",
+   "attribute": "other",
+   "value": "flatmate",
+   "ended": false,
+   "statement": "I'm ordering for my flatmate too"
+  },
+  {
+   "user": "eval-lena",
+   "attribute": "allergy",
+   "value": "peanuts",
+   "ended": true,
+   "statement": "I have a peanut allergy."
+  },
+  {
+   "user": "eval-mina",
+   "attribute": "allergy",
+   "value": "sesame",
+   "ended": false,
+   "statement": "Allergic to sesame."
+  },
+  {
+   "user": "eval-mina",
+   "attribute": "household",
+   "value": "milk",
+   "ended": false,
+   "statement": "My daughter can't have milk."
+  },
+  {
+   "user": "eval-mina",
+   "attribute": "likes",
+   "value": "japchae",
+   "ended": false,
+   "statement": "I always get the japchae when I come with my sister."
+  },
+  {
+   "user": "eval-omar",
+   "attribute": "diet",
+   "value": "halal",
+   "ended": false,
+   "statement": "I only eat halal."
+  },
+  {
+   "user": "eval-omar",
+   "attribute": "other",
+   "value": "tuesday lunch",
+   "ended": false,
+   "statement": "They order lunch for 12 people every Tuesday."
+  },
+  {
+   "user": "eval-priya",
+   "attribute": "allergy",
+   "value": "molluscs",
+   "ended": false,
+   "statement": "Allergic to molluscs."
+  },
+  {
+   "user": "eval-priya",
+   "attribute": "likes",
+   "value": "bulgogi beef set",
+   "ended": false,
+   "statement": "And the bulgogi beef set, my favourite."
+  },
+  {
+   "user": "eval-priya",
+   "attribute": "dislikes",
+   "value": "kimchi",
+   "ended": false,
+   "statement": "Not kimchi, I've completely gone off it."
+  },
+  {
+   "user": "eval-tom",
+   "attribute": "spice",
+   "value": "mild",
+   "ended": false,
+   "statement": "Nothing too spicy for me, I like it mild."
+  },
+  {
+   "user": "eval-tom",
+   "attribute": "diet",
+   "value": "vegan",
+   "ended": true,
+   "statement": "I'm vegan."
+  },
+  {
+   "user": "eval-tom",
+   "attribute": "name",
+   "value": "tom",
+   "ended": false,
+   "statement": "I'm Tom."
+  },
+  {
+   "user": "eval-tom",
+   "attribute": "diet",
+   "value": "vegetarian",
+   "ended": false,
+   "statement": "I've started eating eggs and dairy again, so I'm vegetarian now, not vegan."
+  }
+ ]
+}
