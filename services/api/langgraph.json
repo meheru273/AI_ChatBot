@@ -1,7 +1,9 @@
 {
   "dependencies": ["."],
   "graphs": {
-    "concierge": "./app/agent/studio.py:make_graph"
+    "concierge": "./app/agent/studio.py:make_graph",
+    "manager": "./app/agent/studio.py:make_manager_graph",
+    "copilot": "./app/agent/studio.py:make_copilot_graph"
   },
   "env": "../../.env",
   "python_version": "3.12"

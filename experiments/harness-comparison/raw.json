@@ -1,0 +1,46 @@
+[
+ {
+  "harness": "ours",
+  "task": "friday",
+  "correct": true,
+  "tokens": 11693,
+  "input_tokens": 8203,
+  "model_calls": 8,
+  "seconds": 29,
+  "error": null,
+  "answer": "**Answer**  \n- **Busiest branch:** West Drayton – £4,160.00 in sales.  \n- **Quietest branch:** Hayes – £2,141.00 in sales.  \n- **Gap:** West Drayton outperformed Hayes by £2,019.00 and Uxbridge by £896.50.  \n- **Key dishes driving the gap:**  \n  - *Bibimbap* – West Drayton £522.50 vs Hayes £218.50 (difference £304.00).  \n  - *Bulgogi Beef Set* – West Drayton £433.50 vs Hayes £212.50 (difference £221.00).  \n  - *Sweet & Spicy Chicken* – West Drayton £405.00 vs Hayes £0 (difference £405.00).  \n  - *Spicy Pork Set* – Uxbridge £391.00 vs Hayes £238.00 (difference £153.00).  \n  - *Soy Garlic Chicken* – Uxbridge £375.00 vs Hayes £0 (difference £375.00).\n\n**Evidence**  \nThe figures come from the analyst’s sales report for Friday 4 Dec 2026, summarized in the file `/notes/dec4_sales_comparison.md`:\n\n```\n| Branch | Total Sales | 1️⃣ Dish (Revenue) | 2️⃣ Dish (Revenue) | 3️⃣ Dish (Revenue) |\n|--------|-------------|-------------------|-------------------|-------------------|\n| West Drayton | £4,160.00 | Bibimbap – £522.50 | Bulgogi Beef Set – £433.50 | Sweet & Spicy Chicken – £405.00 |\n| Uxbridge | £3,263.50 | Spicy Pork Set – £391.00 | Bibimbap – £380.00 | Soy Garlic Chicken – £375.00 |\n| Hayes | £2,141.00 | Spicy Pork Set – £238.00 | Bibimbap – £218.50 | Bulgogi Beef Set – £212.50 |\n```\n\n**Actions taken**  \n- Saved the comparison table and summary to `/notes/dec4_sales_comparison.md`."
+ },
+ {
+  "harness": "deepagents",
+  "task": "friday",
+  "correct": true,
+  "tokens": 17853,
+  "input_tokens": 16233,
+  "model_calls": 5,
+  "seconds": 81,
+  "error": null,
+  "answer": "**Answer**\n\n- **Busiest branch:** West Drayton – 232 orders ( £4,160 ).  \n- **Quietest branch:** Hayes – 112 orders ( £2,141 ).  \n- **Gap:** 120 orders ( £2,019 ) between the busiest and quietest branches.  \n- **Key dishes driving the gap (West Drayton vs. Hayes):**  \n  - Bibimbap – 32 more items sold at West Drayton.  \n  - Bulgogi Beef Set – 26 more items.  \n  - Sweet & Spicy Chicken – 28 more items.  \n  - Soy Garlic Chicken – 23 more items.  \n  - Tteokbokki – 21 more items.  \n\nThese five dishes together account for the majority of the order‑volume difference between the two branches.\n\n---\n\n**Evidence**\n\nSales report for 4 Dec 2026, all branches, grouped by branch:\n\n```\n• West Drayton: 232 orders, £4,160.00\n• Uxbridge: 177 orders, £3,263.50\n• Hayes: 112 orders, £2,141.00\nTotal: 521 orders, £9,564.50\n```\n\nSales report for 4 Dec 2026, West Drayton, grouped by dish (top 5 shown):\n\n```\n• Bibimbap: 55 items, £522.50\n• Bulgogi Beef Set: 51 items, £433.50\n• Sweet & Spicy Chicken: 54 items, £405.00\n• Soy Garlic Chicken: 51 items, £382.50\n• Tteokbokki: 49 items, £318.50\n```\n\nSales report for 4 Dec 2026, Hayes, grouped by dish (top 5 shown):\n\n```\n• Spicy Pork Set: 28 items, £238.00\n• Bibimbap: 23 items, £218.50\n• Bulgogi Beef Set: 25 items, £212.50\n• Soy Garlic Chicken: 28 items, £210.00\n• Sweet & Spicy Chicken: 26 items, £195.00\n```\n\n---\n\n**Actions taken**\n\nNone. The answer is based solely on the sales data retrieved via the `sales_report` tool."
+ },
+ {
+  "harness": "ours",
+  "task": "reorder",
+  "correct": false,
+  "tokens": 6265,
+  "input_tokens": 4963,
+  "model_calls": 4,
+  "seconds": 4,
+  "error": null,
+  "answer": "**Answer**  \nAt the Uxbridge branch the following items are below par:\n\n| Item | Supplier | Product Code | Current Stock | Par Level |\n|------|----------|--------------|---------------|-----------|\n| Gochujang red pepper paste | Hanok Pantry Ltd | HP‑GOC‑1K | 1 kg | 4 kg |\n| Tteok rice cakes | Seoul Pantry Wholesale | SP‑TTK‑1K | 2 kg | 6 kg |\n\nDraft purchase orders to bring each item above its par level have been created in `drafts/uxbridge_purchase_order.md`. The orders specify the quantity needed to exceed the par level and note that they are drafts pending manager approval.\n\n**Evidence**  \n`check_stock` tool output for Uxbridge (below‑par items only):\n\n```\n• Uxbridge: Gochujang red pepper paste: 1 of 4 kg tub (Hanok Pantry Ltd, HP-GOC-1K)  BELOW PAR\n• Uxbridge: Tteok rice cakes: 2 of 6 kg (Seoul Pantry Wholesale, SP-TTK-1K)  BELOW PAR\n```\n\n**Actions taken**  \n- Created draft purchase order file `drafts/uxbridge_purchase_order.md` with order quantities to bring each item above par."
+ },
+ {
+  "harness": "deepagents",
+  "task": "reorder",
+  "correct": false,
+  "tokens": 19418,
+  "input_tokens": 17853,
+  "model_calls": 6,
+  "seconds": 123,
+  "error": "BadRequestError: Error code: 400 - {'error': {'message': \"Parsing failed. The model generated output that could not be parsed. Please adjust your prompt. See 'failed_generation' for more details.\", 'type': 'invalid_re",
+  "answer": ""
+ }
+]

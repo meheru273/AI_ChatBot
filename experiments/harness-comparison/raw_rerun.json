@@ -1,0 +1,24 @@
+[
+ {
+  "harness": "ours",
+  "task": "reorder",
+  "correct": false,
+  "tokens": 11911,
+  "input_tokens": 7404,
+  "model_calls": 8,
+  "seconds": 19,
+  "error": null,
+  "answer": ""
+ },
+ {
+  "harness": "deepagents",
+  "task": "reorder",
+  "correct": true,
+  "tokens": 17469,
+  "input_tokens": 15762,
+  "model_calls": 5,
+  "seconds": 84,
+  "error": null,
+  "answer": "**Answer**  \nAt the Uxbridge branch the following items are below their reorder (par) levels:\n\n| Ingredient | Current stock | Par level | Supplier | Unit |\n|------------|---------------|-----------|----------|------|\n| Gochujang red pepper paste | 1 of 4 kg tub | 4 kg | Hanok Pantry Ltd (HP‑GOC‑1K) | tub |\n| Tteok rice cakes | 2 of 6 kg | 6 kg | Seoul Pantry Wholesale (SP‑TTK‑1K) | bag |\n\nTo bring each item back above par, draft purchase orders have been created:\n\n| Order ID | Branch | Ingredient | Quantity | Status |\n|----------|--------|------------|----------|--------|\n| 88b15e13‑3066‑44d1‑8c2e‑3afc21d1bc54 | Uxbridge | Gochujang red pepper paste | 3 kg tub | Awaiting manager approval |\n| 2a5a28a8‑e869‑4f6f‑a952‑64b38efc8354 | Uxbridge | Tteok rice cakes | 4 kg | Awaiting manager approval |\n\nThese orders will bring the stock levels to 4 kg for Gochujang and 6 kg for Tteok rice cakes, meeting the par levels.\n\n---\n\n**Evidence**  \n`check_stock` (below_par_only=true, branch=\"Uxbridge\") returned:\n\n```\n• Uxbridge: Gochujang red pepper paste: 1 of 4 kg tub (Hanok Pantry Ltd, HP-GOC-1K)  BELOW PAR\n• Uxbridge: Tteok rice cakes: 2 of 6 kg (Seoul Pantry Wholesale, SP-TTK-1K)  BELOW PAR\n```\n\n---\n\n**Actions taken**  \n1. `create_purchase_order` for Gochujang red pepper paste (3 kg tub) → Order ID 88b15e13‑3066‑44d1‑8c2e‑3afc21d1bc54.  \n2. `create_purchase_order` for Tteok rice cakes (4 kg) → Order ID 2a5a28a8‑e869‑4f6f‑a952‑64b38efc8354."
+ }
+]

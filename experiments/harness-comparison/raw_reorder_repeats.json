@@ -1,0 +1,86 @@
+[
+ {
+  "harness": "ours",
+  "task": "reorder",
+  "correct": true,
+  "tokens": 18165,
+  "input_tokens": 15696,
+  "model_calls": 8,
+  "seconds": 110,
+  "error": null,
+  "answer": "**Answer**\n\nBelow‑par items at the Uxbridge branch and the draft purchase orders to bring each item back above par:\n\n| Ingredient | On‑hand | Par | Quantity to order | Draft PO ID |\n|------------|---------|-----|-------------------|-------------|\n| Gochujang red pepper paste | 1 tub (4 kg) | 4 tubs | 4 tubs | **bc3a06dc‑5b71‑420d‑bbe3‑5a61bf45e132** |\n| Tteok rice cakes | 2 kg | 6 kg | 5 kg | **576e40ba‑9a46‑4d6a‑a724‑84ea273c1e86** |\n\nBoth orders are in **draft** status and await manager approval before any shipment is sent.\n\n---\n\n**Evidence**\n\n1. **Stock check (below‑par only)**  \n   ```json\n   {\n     \"below_par_only\": true,\n     \"branch\": \"Uxbridge\"\n   }\n   → [\n     \"Uxbridge: Gochujang red pepper paste: 1 of 4 kg tub (Hanok Pantry Ltd, HP-GOC-1K)  BELOW PAR\",\n     \"Uxbridge: Tteok rice cakes: 2 of 6 kg (Seoul Pantry Wholesale, SP-TTK-1K)  BELOW PAR\"\n   ]\n   ```\n\n2. **Draft purchase orders**  \n   ```json\n   {\n     \"branch\": \"Uxbridge\",\n     \"ingredient\": \"Gochujang red pepper paste\",\n     \"quantity\": 4\n   }\n   → Draft purchase order bc3a06dc-5b71-420d-bbe3-5a61bf45e132: 4 kg tub of Gochujang red pepper paste for Uxbridge. Awaiting manager approval.\n   ```\n\n   ```json\n   {\n     \"branch\": \"Uxbridge\",\n     \"ingredient\": \"Tteok rice cakes\",\n     \"quantity\": 5\n   }\n   → Draft purchase order 576e40ba-9a46-4d6a-a724-84ea273c1e86: 5 kg of Tteok rice cakes for Uxbridge. Awaiting manager approval.\n   ```\n\n---\n\n**Actions Taken**\n\n- Queried `check_stock` for Uxbridge with `below_par_only=true` to identify items below par.\n- Drafted purchase orders using `create_purchase_order` for each below‑par item, ordering enough to bring stock to par + 1 unit.\n- Saved the findings and order details to `/notes/uxbridge_reorder.md` for reference.",
+  "model": "openai/gpt-oss-20b"
+ },
+ {
+  "harness": "deepagents",
+  "task": "reorder",
+  "correct": false,
+  "tokens": 14595,
+  "input_tokens": 12046,
+  "model_calls": 4,
+  "seconds": 53,
+  "error": null,
+  "answer": "",
+  "model": "openai/gpt-oss-20b"
+ },
+ {
+  "harness": "ours",
+  "task": "reorder",
+  "correct": true,
+  "tokens": 17790,
+  "input_tokens": 15673,
+  "model_calls": 8,
+  "seconds": 75,
+  "error": null,
+  "answer": "**Answer**\n\nThe only items below par at the Uxbridge branch are:\n\n| Ingredient | Current stock | Par level | Quantity to order (par + 1) |\n|------------|---------------|-----------|-----------------------------|\n| Gochujang red pepper paste | 1 kg tub | 4 kg tub | 4 kg tub |\n| Tteok rice cakes | 2 kg | 6 kg | 5 kg |\n\nDraft purchase orders have been created for each item. They are pending manager approval.\n\n**Evidence**\n\n1. Stock check (below‑par only) for Uxbridge:\n   ```\n   • Uxbridge: Gochujang red pepper paste: 1 of 4 kg tub (Hanok Pantry Ltd, HP-GOC-1K)  BELOW PAR\n   • Uxbridge: Tteok rice cakes: 2 of 6 kg (Seoul Pantry Wholesale, SP-TTK-1K)  BELOW PAR\n   ```\n2. Draft purchase orders:\n   - `c950d6f1-8f03-4cc8-8ba7-e206100b0ca1`: 4 kg tub of Gochujang red pepper paste for Uxbridge.\n   - `32a0bcc8-ce9a-4588-b0a3-e9e0a09df135`: 5 kg of Tteok rice cakes for Uxbridge.\n\n**Actions taken**\n\n- Created a file `below_par_uxbridge.md` summarizing the below‑par items.\n- Drafted purchase orders for the required quantities using `create_purchase_order`.",
+  "model": "openai/gpt-oss-20b"
+ },
+ {
+  "harness": "deepagents",
+  "task": "reorder",
+  "correct": false,
+  "tokens": 18648,
+  "input_tokens": 15772,
+  "model_calls": 5,
+  "seconds": 44,
+  "error": null,
+  "answer": "",
+  "model": "openai/gpt-oss-20b"
+ },
+ {
+  "harness": "ours",
+  "task": "reorder",
+  "correct": true,
+  "tokens": 11376,
+  "input_tokens": 8900,
+  "model_calls": 7,
+  "seconds": 32,
+  "error": null,
+  "answer": "**Answer**  \nAt the Uxbridge branch the following items are below par:\n\n| Item | Current stock | Par level | Quantity to order |\n|------|---------------|-----------|-------------------|\n| Gochujang red pepper paste | 1 kg tub | 4 kg tub | 3 kg |\n| Tteok rice cakes | 2 kg | 6 kg | 4 kg |\n\nDraft purchase orders have been created for each item to bring stock back to par. They are pending manager approval.\n\n**Evidence**  \nThe analyst sub‑agent returned the below‑par list:\n\n```\nUxbridge – Items below par\n\n| Item | Current stock | Par level |\n|------|---------------|-----------|\n| Gochujang red pepper paste | 1 kg tub | 4 kg tub |\n| Tteok rice cakes | 2 kg | 6 kg |\n```\n\nUsing this data, two purchase orders were drafted:\n\n1. `create_purchase_order` for 3 kg of Gochujang red pepper paste – order ID `5faec847-db31-4b64-bb0c-a44791266a50`.\n2. `create_purchase_order` for 4 kg of Tteok rice cakes – order ID `c46295a0-4be8-4837-88d0-fdb338e3c4a3`.\n\n**Actions taken**  \n- Drafted purchase order for Gochujang red pepper paste (3 kg) at Uxbridge.  \n- Drafted purchase order for Tteok rice cakes (4 kg) at Uxbridge.",
+  "model": "openai/gpt-oss-20b"
+ },
+ {
+  "harness": "deepagents",
+  "task": "reorder",
+  "correct": false,
+  "tokens": 36108,
+  "input_tokens": 33230,
+  "model_calls": 13,
+  "seconds": 197,
+  "error": null,
+  "answer": "**Answer**\n\nAt the Uxbridge branch the following items are below their reorder (par) levels:\n\n| Ingredient | Current stock | Par level (unknown) | Supplier / product code |\n|------------|---------------|---------------------|-------------------------|\n| Gochujang red pepper paste | 1 of 4 kg tub | **Not found** | Hanok Pantry Ltd, HP‑GOC‑1K |\n| Tteok rice cakes | 2 of 6 kg | **Not found** | No supplier/product code available |\n\nBecause the par‑level quantities for these items are not present in the inventory data or the knowledge base, I cannot calculate how many units are needed to bring each item back above par. Consequently, I cannot create a draft purchase order for either item until the required reorder quantities are known.\n\n**Evidence**\n\n- `check_stock` result:  \n  ```\n  • Uxbridge: Gochujang red pepper paste: 1 of 4 kg tub (Hanok Pantry Ltd, HP-GOC-1K)  BELOW PAR\n  • Uxbridge: Tteok rice cakes: 2 of 6 kg (Seoul Pantry Wholesale, SP-TTK-1K)  BELOW PAR\n  ```\n- `task` (researcher) result: no par‑level data found for either ingredient.\n\n**Actions taken**\n\nNone, because the necessary par‑level figures are missing. Once the par quantities are provided, I can draft purchase orders to bring each item back above par.",
+  "model": "openai/gpt-oss-20b"
+ },
+ {
+  "harness": "ours",
+  "task": "reorder",
+  "correct": true,
+  "tokens": 16838,
+  "input_tokens": 15318,
+  "model_calls": 8,
+  "seconds": 67,
+  "error": null,
+  "answer": "**Answer:**  \nBelow‑par items at the Uxbridge branch and the draft purchase orders created to bring each back above its par level are:\n\n| Branch | Ingredient | Current on‑hand | Par level | Order quantity* | Draft PO ID |\n|--------|------------|----------------|----------|----------------|-------------|\n| Uxbridge | Gochujang red pepper paste | 1 kg tub | 4 kg tub | 4 kg tub | 2b7cdf35-1061-4915-bc04-95b4627d79a9 |\n| Uxbridge | Tteok rice cakes | 2 kg | 6 kg | 5 kg | 2874b55f-07b1-4509-a325-0fc570acd642 |\n\n\\*Quantity calculated as **par – on‑hand + 1** (to bring stock to par + 1 unit).\n\nThese purchase orders are drafts and require manager approval before they can be sent to the supplier.\n\n**Evidence:**  \n- `check_stock` returned the two items below par at Uxbridge.  \n- `create_purchase_order` returned draft PO IDs for each ingredient with the calculated quantities.\n\n**Actions taken:**  \n1. Retrieved below‑par stock for Uxbridge.  \n2. Calculated required order quantities.  \n3. Created draft purchase orders for each item.  \n4. Updated the task plan and saved the summary.",
+  "model": "openai/gpt-oss-120b"
+ }
+]

@@ -792,3 +792,100 @@ adds capacity. The chain is a list of model names, so adding Cerebras or Gemini
 later means one more client class, not a new design. Note what is *not* on the
 list: Llama 3.3, which Groq had retired by December 2026. The models endpoint
 was checked before the chain was written.
+
+### DR-32: Our own harness: a LangGraph loop with four hooks and six middlewares
+
+**Decision.** `app/harness/` is a LangGraph state graph
+(`prepare -> agent -> tools -> after_tools -> prepare`) that gets its
+capabilities from middleware. A middleware can add **tools**, add a **prompt
+section** rebuilt on every call from live state, return a state update
+**before the model** is called, and return one **after tools** have run. That is
+the whole interface (`middleware.py`, 32 lines).
+
+| middleware | hook it uses | what it does |
+|---|---|---|
+| `Planning` | tools + prompt | `write_todos`; the plan is shown in every prompt, so it survives long tasks |
+| `Filesystem` | tools + prompt | `ls`, `read_file`, `write_file`, `edit_file` over `state["files"]`; never the real disk |
+| `Subagents` | tools + prompt | `task`: a fresh agent with its own tools gets only the brief and returns only its answer |
+| `Compaction` | before the model | past `trigger` tokens, summarise all but the last `keep` messages; the summary moves into the prompt |
+| `Offloading` | after tools | a result over `limit` tokens goes to `/tool_results/<id>.txt`; the context keeps a preview and a pointer |
+| `Skills` | tools + prompt | skill names in the prompt; `read_skill` loads a body (DR-29) |
+
+**Why build it** (D2): the copilot is the system's core, and owning its loop
+means every behaviour can be explained and tested. Each middleware has a test
+that drives it with a scripted model (`tests/test_harness.py`, no LLM calls).
+The comparison with `deepagents` is DR-34.
+
+**Details that matter.**
+- **Compaction never orphans a tool result.** The cut moves back until the kept part doesn't start with a `ToolMessage`. An API rejects a tool result whose call is missing. The summary is folded into the next summary, so repeated compaction doesn't lose the early task.
+- **Compaction uses the small model** (`GROQ_SMALL_MODEL`, gpt-oss-20b). Summarising is housekeeping and shouldn't spend the planner's budget (D6).
+- **Offloaded results replace the original message by id.** `add_messages` swaps it in place. The full text is in the workspace if the model wants it.
+- **Subagent isolation is measurable.** The test checks that the subagent's tool output never reaches the parent's next call, and that the subagent's tokens still count against the thread's budget.
+- **Token budget.** Every call's usage, subagents' and the summariser's included, adds to `tokens_used`. Once the budget is spent, the next call gets no tools and an instruction to answer with what it has. A runaway task ends in a partial answer, not an exhausted daily quota. One call can overshoot, because the check runs before the call.
+
+### DR-33: Durable threads: a Postgres checkpointer, resumed by thread id
+
+**Decision.** The copilot runs with LangGraph's `AsyncPostgresSaver`. It writes
+the whole harness state (messages, plan, files, summary, token count) after
+every graph step. Its tables live in their own schema, `agent`, owned by the
+app role (migration 0005). That way `setup()` can create and migrate them
+without the app role having CREATE rights on `public`.
+
+**Resume.** `python -m app.copilot --resume <thread>` loads the last checkpoint.
+If steps are pending (`state.next`), it invokes the graph with no input, which
+continues from there. The integration test kills a run inside a tool, with a
+`BaseException` that escapes every handler, the way Ctrl+C does. It then
+resumes the run in a fresh graph and asserts two things: the unfinished tool
+step ran again, and the model call before it did **not**.
+
+**At-least-once, again.** Same as the stream consumers (DR-19): a step that was
+running when the process died runs again on resume. Its side effects must be
+idempotent, which is why `create_purchase_order` has an idempotency key
+(DR-28). A purchase order that was placed just before a kill is found again,
+not placed twice.
+
+**Tenancy.** The checkpoint tables have no `tenant_id`, so RLS doesn't cover
+them. Thread ids are always prefixed with the tenant (`banchan:<name>`), and only
+server code reads them. Phase 9 should add a tenant check on thread access
+before the manager console exposes threads over HTTP.
+
+**Windows note.** psycopg's async driver needs a selector event loop, and
+Windows defaults to the Proactor loop. The CLI and the test pick the selector
+loop explicitly.
+
+### DR-34: Keep our harness; deepagents is the measured alternative
+
+**Decision.** The copilot stays on our harness (DR-32). We ran LangChain's
+`deepagents` 0.7.44 against it on the same tasks, model (gpt-oss-20b), tools,
+prompt and subagents. The results are in `experiments/harness-comparison/results.md`.
+
+**Evidence.**
+- *Tokens.* Ours used about a third fewer tokens on average: 11.7k against
+  17.9k on the Friday comparison, and a mean of 14.8k against 21.7k on reorder.
+  The reason is structural: deepagents binds every tool plus its built-ins on
+  every call, while ours binds three and discovers the rest (DR-31). On an
+  8k-tokens-a-minute free tier, tokens also set the wall time.
+- *Success.* Friday: both correct. Reorder, after one prompt fix: ours 3/5,
+  deepagents 1/4. The counts are too small to call, and only ours had the
+  `reorder-stock` skill. Both harnesses' failures were mostly the small model's:
+  - empty final messages;
+  - a tool call replaced by a note;
+  - one malformed tool call, which Groq rejected with a 400 and which crashed
+    the deepagents run.
+- *Cost of ownership.* Ours is 651 lines plus 7 unit tests. The deepagents setup
+  is about 20 lines.
+
+**Why keep ours.**
+- Every behaviour is ours to explain and test.
+- Prompts stay small enough for the free tier.
+- Discovery, budgets and skills plug in as middleware.
+
+**When to switch.** Use deepagents if we need sandboxed code execution,
+pluggable file backends or its human-in-the-loop interrupts, and the token
+budget is no longer the constraint.
+
+**A prompt lesson.** Our first reorder run "drafted" the order into a file
+instead of calling `create_purchase_order`. A virtual filesystem gives the model
+a plausible way to *look* done. The prompt now says that an order exists only
+when the tool returns an id. Phase 8's task-success evals should check side
+effects in the database, as this experiment does, not the answer's wording.
