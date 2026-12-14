@@ -90,10 +90,27 @@ async def test_the_menu_is_refused_not_empty():
         assert await call("find_dishes", {}) == TOOL_UNAVAILABLE_MESSAGE
 
 
-def test_one_shared_retriever_serves_each_tenant_its_own_chunks():
+@pytest.fixture
+def our_chunk():
+    """One indexed chunk of Banchan's, so the test needs no real index."""
+    with transaction() as conn:
+        conn.execute(
+            """
+            INSERT INTO chunks (tenant_id, id, doc_type, source, content,
+                                content_hash, embedding, embedding_model)
+            VALUES ('banchan', 'test:ours', 'knowledge', 'test', 'Ours.', '', %s, 'test')
+            """,
+            (str(OneVector().embed_query("")),),
+        )
+    yield "test:ours"
+    with transaction() as conn:
+        conn.execute("DELETE FROM chunks WHERE id = 'test:ours'")
+
+
+def test_one_shared_retriever_serves_each_tenant_its_own_chunks(our_chunk):
     """The retriever is built once per process, so it must not fix a tenant."""
     dense = PgDenseRetriever(get_pool(), OneVector())
-    assert dense.search("anything")
+    assert our_chunk in [hit.metadata["id"] for hit in dense.search("anything")]
     with as_tenant("seoulbird"):
         assert dense.search("anything") == []
 
